@@ -1,0 +1,572 @@
+/* ==========================================================================
+   InspireUp MVR 3D Cinematic Experience Styles
+   Zero-Gravity Geometric Sculptures, Particle Vortex & Holographic Lighting
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. 3D WEBGL WRAPPER & ATMOSPHERIC LAYERS
+   -------------------------------------------------------------------------- */
+.cinematic-3d-wrapper {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+  background: #040817;
+}
+
+/* Cosmic Microphone Stage Backdrop with Multi-Plane Parallax */
+.cosmic-stage-backdrop-container {
+  position: absolute;
+  inset: -30px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.cosmic-stage-backdrop {
+  position: absolute;
+  top: -20px;
+  bottom: -20px;
+  left: -80px;
+  right: -20px;
+  background-size: cover;
+  background-position: 85% center;
+  background-repeat: no-repeat;
+  transform: scaleX(-1);
+  will-change: transform;
+  filter: saturate(1.15) contrast(1.12) brightness(0.72);
+  transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Deep contrast gradient overlay for maximum headline readability */
+.cosmic-backdrop-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(2, 5, 14, 0.92) 0%,
+    rgba(3, 7, 18, 0.85) 35%,
+    rgba(4, 9, 24, 0.70) 60%,
+    rgba(5, 10, 26, 0.45) 80%,
+    rgba(3, 6, 18, 0.80) 100%
+  );
+  pointer-events: none;
+}
+
+.cinematic-webgl-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: auto;
+  z-index: 1;
+}
+
+.cinematic-webgl-canvas canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+  outline: none;
+}
+
+/* Volumetric Diagonal Sunbeam Streams (Streaming from Top-Left across Left Microphone) */
+.cinematic-sunbeam-stream {
+  position: absolute;
+  top: -20%;
+  left: 12%;
+  width: 320px;
+  height: 140%;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 235, 180, 0.12) 0%,
+    rgba(255, 245, 215, 0.06) 40%,
+    transparent 80%
+  );
+  transform: rotate(32deg);
+  filter: blur(28px);
+  pointer-events: none;
+  z-index: 1;
+  animation: sunbeamGlow 8s ease-in-out infinite alternate;
+}
+
+.cinematic-sunbeam-stream.stream-2 {
+  left: 28%;
+  right: auto;
+  width: 240px;
+  opacity: 0.7;
+  animation-delay: -3.5s;
+}
+
+@keyframes sunbeamGlow {
+  0% {
+    opacity: 0.45;
+    transform: rotate(32deg) scaleX(0.92);
+  }
+  100% {
+    opacity: 0.85;
+    transform: rotate(30deg) scaleX(1.08);
+  }
+}
+
+/* Atmospheric Volumetric & Nebula Glows */
+.cinematic-nebula-glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(100px);
+  pointer-events: none;
+  opacity: 0.55;
+  will-change: transform, opacity;
+  animation: nebulaBreathe 12s ease-in-out infinite alternate;
+}
+
+.glow-cyan {
+  top: 15%;
+  left: 20%;
+  width: 550px;
+  height: 550px;
+  background: radial-gradient(circle, rgba(0, 240, 255, 0.22) 0%, rgba(30, 96, 255, 0.12) 50%, transparent 75%);
+}
+
+.glow-violet {
+  bottom: 10%;
+  right: 15%;
+  width: 600px;
+  height: 600px;
+  background: radial-gradient(circle, rgba(139, 92, 246, 0.22) 0%, rgba(99, 102, 241, 0.1) 50%, transparent 75%);
+  animation-delay: -4s;
+}
+
+.glow-coral {
+  top: 35%;
+  right: 28%;
+  width: 480px;
+  height: 480px;
+  background: radial-gradient(circle, rgba(241, 138, 114, 0.18) 0%, rgba(245, 184, 0, 0.08) 50%, transparent 75%);
+  animation-delay: -8s;
+}
+
+@keyframes nebulaBreathe {
+  0% {
+    transform: scale(0.92) translate(0, 0);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scale(1.08) translate(15px, -15px);
+    opacity: 0.65;
+  }
+  100% {
+    transform: scale(0.96) translate(-10px, 10px);
+    opacity: 0.5;
+  }
+}
+
+/* Cinematic Edge Vignette */
+.cinematic-vignette-overlay {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 50%, transparent 50%, rgba(2, 4, 11, 0.6) 85%, rgba(2, 4, 11, 0.95) 100%);
+  pointer-events: none;
+}
+
+/* WebGL Fallback (Rendered only if WebGL is unavailable) */
+.cinematic-webgl-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.fallback-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+}
+
+.orb-primary {
+  width: 420px;
+  height: 420px;
+  background: radial-gradient(circle, #00f0ff 0%, #1e60ff 50%, transparent 70%);
+  opacity: 0.35;
+  animation: floatCard 8s ease-in-out infinite;
+}
+
+.orb-secondary {
+  width: 380px;
+  height: 380px;
+  background: radial-gradient(circle, #f18a72 0%, #a855f7 50%, transparent 70%);
+  opacity: 0.28;
+  right: 15%;
+  animation: floatCard 9s ease-in-out infinite reverse;
+}
+
+.fallback-mesh-grid {
+  position: absolute;
+  inset: 0;
+  background-image: 
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 60px 60px;
+  opacity: 0.6;
+}
+
+/* --------------------------------------------------------------------------
+   2. HERO SECTION ENHANCEMENTS
+   -------------------------------------------------------------------------- */
+.cinematic-hero-active {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-top: 130px;
+  padding-bottom: 90px;
+  background: #040817;
+  overflow: hidden;
+}
+
+.cinematic-hero-active .hero-container {
+  position: relative;
+  z-index: 3;
+}
+
+/* Refined Cinematic Entrances */
+.cinematic-entrance {
+  animation: cinematicFadeUp 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.cinematic-entrance-delay {
+  animation: cinematicFadeUp 1.2s cubic-bezier(0.16, 1, 0.3, 1) 0.18s forwards;
+  opacity: 0;
+  animation-fill-mode: forwards;
+}
+
+@keyframes cinematicFadeUp {
+  0% {
+    opacity: 0;
+    transform: translateY(32px);
+    filter: blur(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+/* Eyebrow Tag with Pulsing Beacon */
+.hero-eyebrow-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 16px;
+  background: rgba(241, 138, 114, 0.12);
+  border: 1px solid rgba(241, 138, 114, 0.35);
+  border-radius: var(--radius-pill);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #f18a72;
+  font-family: var(--font-heading);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  margin-bottom: 22px;
+  box-shadow: 0 4px 20px rgba(241, 138, 114, 0.15);
+}
+
+.eyebrow-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: #f18a72;
+  box-shadow: 0 0 10px #f18a72;
+  animation: beaconPulse 2s ease-in-out infinite;
+}
+
+@keyframes beaconPulse {
+  0%, 100% {
+    transform: scale(0.9);
+    opacity: 0.7;
+  }
+  50% {
+    transform: scale(1.3);
+    opacity: 1;
+    box-shadow: 0 0 14px #f18a72;
+  }
+}
+
+/* 3D Editorial Title Text Shadow with High Contrast */
+.hero-editorial-title {
+  text-shadow: 
+    0 4px 32px rgba(0, 0, 0, 0.95),
+    0 2px 14px rgba(0, 0, 0, 0.9),
+    0 0 40px rgba(0, 0, 0, 0.6);
+}
+
+.hero-speaker-name {
+  color: #f8fafc;
+  font-weight: 600;
+  text-shadow: 
+    0 2px 20px rgba(0, 0, 0, 0.95),
+    0 1px 8px rgba(0, 0, 0, 0.9);
+}
+
+.hero-speaker-tagline {
+  color: #cbd5e1;
+  text-shadow: 
+    0 2px 16px rgba(0, 0, 0, 0.9),
+    0 1px 6px rgba(0, 0, 0, 0.85);
+}
+
+/* Interactive 3D Beacon Badge */
+.hero-3d-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 28px;
+  padding: 6px 14px;
+  background: rgba(14, 27, 61, 0.6);
+  border: 1px solid rgba(0, 240, 255, 0.28);
+  border-radius: var(--radius-pill);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #93c5fd;
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  transition: all var(--transition-fast);
+}
+
+.hero-3d-badge:hover {
+  background: rgba(14, 27, 61, 0.85);
+  border-color: rgba(0, 240, 255, 0.6);
+  color: #ffffff;
+  box-shadow: 0 0 18px rgba(0, 240, 255, 0.25);
+}
+
+.badge-pulse-beacon {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: #00f0ff;
+  box-shadow: 0 0 8px #00f0ff;
+  animation: cyanPulse 2.4s ease-in-out infinite;
+}
+
+@keyframes cyanPulse {
+  0%, 100% {
+    transform: scale(0.85);
+    opacity: 0.6;
+  }
+  50% {
+    transform: scale(1.4);
+    opacity: 1;
+    box-shadow: 0 0 12px #00f0ff;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   3. HOLOGRAPHIC GLASS SPEAKER CARD
+   -------------------------------------------------------------------------- */
+.holographic-card-active {
+  transform-style: preserve-3d;
+  will-change: transform;
+  background: linear-gradient(145deg, rgba(14, 26, 61, 0.85) 0%, rgba(7, 13, 30, 0.92) 100%) !important;
+  border: 1px solid rgba(0, 240, 255, 0.25) !important;
+  backdrop-filter: blur(20px) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+  box-shadow: 
+    0 30px 80px rgba(0, 0, 0, 0.75),
+    0 0 40px rgba(0, 240, 255, 0.12),
+    0 0 30px rgba(241, 138, 114, 0.1) !important;
+  position: relative;
+  overflow: hidden;
+  transition: box-shadow 0.4s ease, border-color 0.4s ease;
+}
+
+.holographic-card-active:hover {
+  border-color: rgba(0, 240, 255, 0.5) !important;
+  box-shadow: 
+    0 35px 95px rgba(0, 0, 0, 0.85),
+    0 0 55px rgba(0, 240, 255, 0.22),
+    0 0 40px rgba(241, 138, 114, 0.18) !important;
+}
+
+/* Glass Reflection Sheen */
+.card-glass-reflection {
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background: linear-gradient(
+    45deg,
+    transparent 42%,
+    rgba(255, 255, 255, 0.06) 47%,
+    rgba(0, 240, 255, 0.1) 50%,
+    rgba(255, 255, 255, 0.06) 53%,
+    transparent 58%
+  );
+  transform: rotate(25deg);
+  pointer-events: none;
+  opacity: 0.6;
+  transition: opacity 0.4s ease;
+}
+
+.holographic-card-active:hover .card-glass-reflection {
+  opacity: 1;
+}
+
+/* Button Subtle Glow Bar */
+.btn-mvr-primary {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-glow-bar {
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  transform: skewX(-25deg);
+  transition: left 0.75s ease;
+  pointer-events: none;
+}
+
+.btn-mvr-primary:hover .btn-glow-bar {
+  left: 140%;
+}
+
+.btn-mvr-secondary,
+.btn-mvr-white {
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+/* --------------------------------------------------------------------------
+   4. SEAMLESS SECTION TRANSITION & BACKGROUND BLEND
+   -------------------------------------------------------------------------- */
+.hero-bottom-curve {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  line-height: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.curve-svg {
+  width: 100%;
+  height: 60px;
+  display: block;
+}
+
+/* --------------------------------------------------------------------------
+   5. SITE-WIDE CARDS PREMIUM HOVER GLOWS
+   -------------------------------------------------------------------------- */
+.stat-card,
+.service-card,
+.booking-form-card,
+.event-card,
+.media-card,
+.about-card,
+.contact-form-card {
+  transition: transform var(--transition-smooth), box-shadow var(--transition-smooth), border-color var(--transition-smooth);
+}
+
+.stat-card:hover,
+.service-card:hover,
+.event-card:hover,
+.media-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 16px 42px rgba(10, 17, 40, 0.12), 0 0 24px rgba(30, 96, 255, 0.08);
+}
+
+/* --------------------------------------------------------------------------
+   6. ACCESSIBILITY: REDUCED MOTION PREFERENCE
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .cinematic-nebula-glow,
+  .cinematic-entrance,
+  .cinematic-entrance-delay,
+  .eyebrow-dot,
+  .badge-pulse-beacon,
+  .card-glass-reflection {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+    filter: none !important;
+  }
+
+  .holographic-card-active {
+    transform: none !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   7. RESPONSIVE BREAKPOINTS FOR 3D CANVAS & HERO
+   -------------------------------------------------------------------------- */
+@media (max-width: 992px) {
+  .hero-container {
+    grid-template-columns: 1fr;
+    text-align: center;
+    gap: 40px;
+  }
+
+  .hero-content {
+    max-width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .hero-cta-trio {
+    justify-content: center;
+  }
+
+  .hero-editorial-title {
+    font-size: clamp(2.4rem, 6.5vw, 3.8rem);
+  }
+
+  .glow-cyan {
+    left: -10%;
+    width: 350px;
+    height: 350px;
+  }
+
+  .glow-violet {
+    right: -10%;
+    width: 380px;
+    height: 380px;
+  }
+}
+
+@media (max-width: 576px) {
+  .cinematic-hero-active {
+    padding-top: 105px;
+    padding-bottom: 70px;
+  }
+
+  .hero-cta-trio {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .hero-cta-trio .btn {
+    width: 100%;
+  }
+
+  .hero-3d-badge {
+    font-size: 0.7rem;
+    padding: 5px 12px;
+  }
+}
