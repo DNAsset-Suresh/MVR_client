@@ -4,6 +4,7 @@ import { LoginModal } from './LoginModal';
 
 export const Navbar = () => {
   const [scrolled, setScrolled] = useState(false);
+  const [activeSection, setActiveSection] = useState('#hero');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [loginModalOpen, setLoginModalOpen] = useState(false);
   const [userSession, setUserSession] = useState(() => {
@@ -26,9 +27,20 @@ export const Navbar = () => {
   useEffect(() => {
     const handleScroll = () => {
       setScrolled(window.scrollY > 20);
+
+      const sectionIds = ['#hero', '#services', '#bookstore', '#availability', '#booking', '#media', '#about'];
+      const scrollPos = window.scrollY + 160;
+      for (let i = sectionIds.length - 1; i >= 0; i--) {
+        const el = document.querySelector(sectionIds[i]);
+        if (el && el.offsetTop <= scrollPos) {
+          setActiveSection(sectionIds[i]);
+          break;
+        }
+      }
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
+    handleScroll();
     return () => {
       window.removeEventListener('scroll', handleScroll);
     };
@@ -68,16 +80,20 @@ export const Navbar = () => {
 
           {/* Desktop Navigation Links */}
           <nav className="navbar-nav desktop-nav" aria-label="Main Navigation">
-            {navLinks.map((link) => (
-              <a
-                key={link.label}
-                href={link.href}
-                className={`nav-link ${link.highlight ? 'nav-link-bookstore' : ''}`}
-              >
-                {link.highlight && <span className="nav-book-icon" aria-hidden="true">📚 </span>}
-                {link.label}
-              </a>
-            ))}
+            {navLinks.map((link) => {
+              const isActive = activeSection === link.href;
+              return (
+                <a
+                  key={link.label}
+                  href={link.href}
+                  className={`nav-link ${isActive ? 'active' : ''} ${link.highlight ? 'nav-link-bookstore' : ''}`}
+                  onClick={() => setActiveSection(link.href)}
+                >
+                  {link.highlight && <span className="nav-book-icon" aria-hidden="true">📚 </span>}
+                  {link.label}
+                </a>
+              );
+            })}
           </nav>
 
           {/* Right-Top Actions: Login Button + Booking CTA */}
@@ -122,17 +138,23 @@ export const Navbar = () => {
         {/* Mobile Drawer */}
         <div className={`mobile-nav-drawer ${mobileMenuOpen ? 'open' : ''}`} aria-hidden={!mobileMenuOpen} inert={!mobileMenuOpen}>
           <div className="mobile-nav-inner">
-            {navLinks.map((link) => (
-              <a
-                key={link.label}
-                href={link.href}
-                className={`mobile-nav-link ${link.highlight ? 'mobile-nav-bookstore' : ''}`}
-                onClick={handleLinkClick}
-              >
-                {link.highlight && <span aria-hidden="true">📚 </span>}
-                {link.label}
-              </a>
-            ))}
+            {navLinks.map((link) => {
+              const isActive = activeSection === link.href;
+              return (
+                <a
+                  key={link.label}
+                  href={link.href}
+                  className={`mobile-nav-link ${isActive ? 'active' : ''} ${link.highlight ? 'mobile-nav-bookstore' : ''}`}
+                  onClick={() => {
+                    setActiveSection(link.href);
+                    handleLinkClick();
+                  }}
+                >
+                  {link.highlight && <span aria-hidden="true">📚 </span>}
+                  {link.label}
+                </a>
+              );
+            })}
 
             <button
               type="button"

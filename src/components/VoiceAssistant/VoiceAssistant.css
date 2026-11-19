@@ -1517,4 +1517,277 @@
   to { transform: rotate(360deg); }
 }
 
+/* ================================
+   Conversational Booking Draft & Confirmation Cards
+   ================================ */
+.voice-booking-draft-card {
+  margin: 10px 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(245, 184, 0, 0.1);
+  border: 1px solid rgba(245, 184, 0, 0.42);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #f8fafc;
+  font-size: 12px;
+}
+
+.voice-booking-draft-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.voice-booking-draft-title {
+  color: #f5b800;
+  font-size: 12.5px;
+}
+
+.voice-booking-stage-badge {
+  font-size: 10.5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.2);
+  color: #e2e8f0;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+}
+
+.voice-booking-stage-badge.ready {
+  background: rgba(16, 185, 129, 0.2);
+  color: #6ee7b7;
+  border-color: rgba(16, 185, 129, 0.45);
+}
+
+.voice-booking-draft-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  font-size: 11.5px;
+  color: #cbd5e1;
+  line-height: 1.45;
+}
+
+.voice-booking-price-tag {
+  color: #fde68a;
+  font-weight: 600;
+}
+
+.voice-booking-missing-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(245, 184, 0, 0.28);
+  font-size: 11px;
+  color: #e2e8f0;
+}
+
+.voice-booking-missing-label {
+  color: #fbbf24;
+  font-weight: 600;
+}
+
+.voice-booking-alts-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.voice-booking-alts-label {
+  font-size: 11px;
+  color: #93c5fd;
+  font-weight: 600;
+}
+
+.booking-alt-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.booking-alt-pill {
+  background: rgba(59, 130, 246, 0.16);
+  border: 1px solid rgba(96, 165, 250, 0.45);
+  color: #e0f2fe;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 11px;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
+}
+
+.booking-alt-pill:hover:not(:disabled) {
+  background: rgba(59, 130, 246, 0.32);
+  border-color: #93c5fd;
+  transform: translateY(-1px);
+}
+
+.booking-alt-pill:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.booking-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 6px;
+}
+
+.booking-action-row.compact {
+  padding-top: 4px;
+}
+
+.btn-confirm-voice,
+.btn-edit-voice,
+.btn-cancel-voice {
+  border-radius: 8px;
+  padding: 6px 11px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.15s ease, opacity 0.15s ease, background 0.18s ease;
+  border: 1px solid transparent;
+}
+
+.btn-confirm-voice {
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: #ffffff;
+  border-color: rgba(110, 231, 183, 0.45);
+}
+
+.btn-confirm-voice:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+
+.btn-edit-voice {
+  background: rgba(245, 184, 0, 0.18);
+  color: #fde68a;
+  border-color: rgba(245, 184, 0, 0.45);
+}
+
+.btn-edit-voice:hover:not(:disabled) {
+  background: rgba(245, 184, 0, 0.3);
+}
+
+.btn-cancel-voice {
+  background: rgba(239, 68, 68, 0.15);
+  color: #fca5a5;
+  border-color: rgba(248, 113, 113, 0.4);
+}
+
+.btn-cancel-voice:hover:not(:disabled) {
+  background: rgba(239, 68, 68, 0.28);
+}
+
+.btn-confirm-voice:disabled,
+.btn-edit-voice:disabled,
+.btn-cancel-voice:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.voice-booking-confirmed-card {
+  margin: 10px 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(52, 211, 153, 0.48);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #f8fafc;
+  font-size: 12px;
+}
+
+.voice-booking-confirmed-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.voice-booking-confirmed-title {
+  color: #6ee7b7;
+  font-size: 13px;
+}
+
+.voice-booking-ref-badge {
+  margin-top: 3px;
+  font-size: 11.5px;
+  color: #e2e8f0;
+}
+
+.voice-booking-ref-badge code {
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  padding: 1px 6px;
+  border-radius: 5px;
+  color: #a7f3d0;
+  font-weight: 700;
+}
+
+.voice-booking-receipt-dismiss {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #cbd5e1;
+  border-radius: 6px;
+  width: 24px;
+  height: 24px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+}
+
+.voice-booking-receipt-dismiss:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+
+.voice-booking-email-status {
+  font-size: 11px;
+  padding: 6px 9px;
+  border-radius: 8px;
+  line-height: 1.4;
+}
+
+.voice-booking-email-status.sent {
+  background: rgba(16, 185, 129, 0.16);
+  color: #a7f3d0;
+  border: 1px solid rgba(52, 211, 153, 0.3);
+}
+
+.voice-booking-email-status.failed {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fde68a;
+  border: 1px solid rgba(251, 191, 36, 0.38);
+}
+
+.voice-booking-email-status.info {
+  background: rgba(59, 130, 246, 0.14);
+  color: #bfdbfe;
+  border: 1px solid rgba(96, 165, 250, 0.3);
+}
+
+@media (max-width: 480px) {
+  .booking-action-row {
+    flex-direction: column;
+  }
+
+  .btn-confirm-voice,
+  .btn-edit-voice,
+  .btn-cancel-voice {
+    width: 100%;
+    text-align: center;
+  }
+}
+
 

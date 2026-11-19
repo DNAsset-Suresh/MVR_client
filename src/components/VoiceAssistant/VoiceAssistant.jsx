@@ -21,7 +21,7 @@ const formatCurrentTime = () => {
 
 const GREETINGS = {
   'ta-IN': 'வணக்கம்! நான் உங்கள் MVR JARVIS தமிழ் குரல் AI உதவியாளர். பேசுங்கள், நான் உங்களுக்கு பதிலளிக்கிறேன்.',
-  'en-US': 'Welcome! I am MVR JARVIS, your AI voice assistant. Feel free to speak or ask about speaking topics, availability, or session bookings.'
+  'en-IN': 'Welcome! I am MVR JARVIS, your AI voice assistant. Feel free to speak or ask about speaking topics, availability, or session bookings.'
 };
 
 const QUICK_PROMPTS = {
@@ -38,7 +38,7 @@ const QUICK_PROMPTS = {
     { label: '📞 தொடர்பு விபரம்', prompt: 'தொடர்பு பிரிவைத் திற', section: '#contact' },
     { label: '💡 வலைத்தள விபரம்', prompt: 'இந்த வலைத்தளத்தில் என்னென்ன உள்ளன?' }
   ],
-  'en-US': [
+  'en-IN': [
     { label: '🎤 Who is MVR?', prompt: 'Who is MVR?' },
     { label: '📚 Books Authored', prompt: 'Which books has he written?' },
     { label: '🏆 Awards Conferred', prompt: 'What awards has he received?' },
@@ -70,7 +70,8 @@ export const VoiceAssistant = () => {
   const [isOpen, setIsOpen] = useState(false);
   // Assistant states: 'idle' | 'listening' | 'processing' | 'speaking' | 'error'
   const [status, setStatus] = useState('idle');
-  // Language mode: 'ta-IN' | 'en-US'
+  const isLoading = status === 'processing';
+  // Language mode: 'ta-IN' | 'en-IN'
   const [language, setLanguage] = useState('ta-IN');
   const [inputText, setInputText] = useState('');
   const [liveTranscript, setLiveTranscript] = useState('');
@@ -80,7 +81,20 @@ export const VoiceAssistant = () => {
   const [continuousMode, setContinuousMode] = useState(true); // Gemini Live hands-free conversation mode
   const [showHistory, setShowHistory] = useState(false); // Toggle transcript view
   const [bookingDraft, setBookingDraft] = useState(null); // Active dynamic voice booking draft
+  const [confirmedResult, setConfirmedResult] = useState(null); // Last confirmed booking receipt & email status
   const bookingDraftRef = useRef(null);
+  const conversationIdRef = useRef(null);
+  const requestBusyRef = useRef(false);
+  const pendingRequestRef = useRef(null);
+  const captureGenerationRef = useRef(0);
+  const transcriptRef = useRef('');
+  const recordingTimerRef = useRef(null);
+  const finishCaptureRef = useRef(null);
+  const cloudSpeechReadyRef = useRef(false);
+  const panelOpenRef = useRef(isOpen);
+  useEffect(() => {
+    panelOpenRef.current = isOpen;
+  }, [isOpen]);
 
   // Deriving browser capabilities
   const sttSupported = typeof window !== 'undefined' && Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
@@ -101,7 +115,6 @@ export const VoiceAssistant = () => {
   const activeAudioRef = useRef(null);
   const mediaRecorderRef = useRef(null);
   const mediaStreamRef = useRef(null);
-  const audioChunksRef = useRef([]);
   const ttsAbortControllerRef = useRef(null);
   const silenceTimerRef = useRef(null);
   const continuousRestartTimerRef = useRef(null);
@@ -153,19 +166,20 @@ export const VoiceAssistant = () => {
     // Dynamic Voice Booking Confirmation
     if (actionType === 'bookingConfirmed') {
       const ref = action.referenceCode;
+      if (!ref || !action.booking?.reference_code) return false;
       try {
         const stored = JSON.parse(localStorage.getItem('mvr_booking_inquiries') || '[]');
         const newRecord = {
           referenceCode: ref,
-          serviceType: action.booking?.service_type || 'Corporate Workshops',
-          eventDate: action.booking?.event_date || '2026-11-20',
-          preferredSlot: action.booking?.preferred_slot || 'First Slot',
-          eventFormat: action.booking?.event_format || 'In-Person Address',
-          audienceSize: action.booking?.audience_size || '100 - 500 Attendees',
-          organizerName: action.booking?.organizer_name || 'Coordinator',
-          email: action.booking?.email || 'coordinator@event.com',
+          serviceType: action.booking?.service_type || '',
+          eventDate: action.booking?.event_date || '',
+          preferredSlot: action.booking?.preferred_slot || '',
+          eventFormat: action.booking?.event_format || '',
+          audienceSize: action.booking?.audience_size || '',
+          organizerName: action.booking?.organizer_name || '',
+          email: action.booking?.email || '',
           phone: action.booking?.phone || '',
-          organization: action.booking?.organization || 'Organization',
+          organization: action.booking?.organization || '',
           city: action.booking?.city || '',
           themeNotes: 'Voice Assistant Booking',
           status: 'Confirmed',
@@ -177,6 +191,9 @@ export const VoiceAssistant = () => {
       } catch (e) {
         console.warn('Could not cache voice booking in localStorage:', e);
       }
+      window.dispatchEvent(new CustomEvent('mvr-availability-updated', {
+        detail: { type: 'booking_created', date: action.booking?.event_date }
+      }));
       const el = document.querySelector('#booking');
       if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
       return true;
@@ -259,6 +276,9 @@ export const VoiceAssistant = () => {
 
   // Stop all active audio, recognition, recording, and pending timers
   const stopAllAudio = useCallback(() => {
+    captureGenerationRef.current++;
+    clearTimeout(recordingTimerRef.current);
+    finishCaptureRef.current = null;
     if (silenceTimerRef.current) {
       clearTimeout(silenceTimerRef.current);
       silenceTimerRef.current = null;
@@ -329,30 +349,25 @@ export const VoiceAssistant = () => {
   }, []);
 
   const handleClose = useCallback(() => {
+    panelOpenRef.current = false;
     stopAllAudio();
     setIsOpen(false);
   }, [stopAllAudio]);
 
-  const handleOpen = () => {
+  const handleOpen = useCallback(() => {
+    panelOpenRef.current = true;
     setIsOpen(true);
     setErrorMessage(null);
-    if (!latestResponse) {
-      setLatestResponse(GREETINGS[language] || GREETINGS['ta-IN']);
-    }
-    // Auto-turn ON Voice Assistant (start listening) when opened
-    setTimeout(() => {
-      if (startListeningRef.current) {
-        startListeningRef.current();
-      }
-    }, 350);
-  };
+    setLatestResponse((prev) => prev || GREETINGS[language] || GREETINGS['ta-IN']);
+    // Microphone starts only after the microphone button is pressed.
+  }, [language]);
 
   // Hero entry point opens Jarvis; microphone starts only through its existing control.
   useEffect(() => {
-    const openFromHero = () => { setIsOpen(true); setErrorMessage(null); };
+    const openFromHero = () => handleOpen();
     window.addEventListener('mvr-open-jarvis', openFromHero);
     return () => window.removeEventListener('mvr-open-jarvis', openFromHero);
-  }, []);
+  }, [handleOpen]);
 
   // Keyboard accessibility: Close on ESC key
   useEffect(() => {
@@ -376,6 +391,7 @@ export const VoiceAssistant = () => {
         if (res.ok && isMounted) {
           const data = await res.json();
           setBackendStatus(data.status === 'initialized' ? 'online' : 'offline');
+          cloudSpeechReadyRef.current = Boolean(data.cloudSpeechConfigured);
         } else if (isMounted) {
           setBackendStatus('offline');
         }
@@ -467,10 +483,11 @@ export const VoiceAssistant = () => {
     stopAllAudio();
     setStatus('speaking');
 
-    const langToUse = explicitLang || language;
+    const hasTamilScript = /[\u0B80-\u0BFF]/.test(text);
+    const langToUse = hasTamilScript ? 'ta-IN' : (explicitLang === 'ta-IN' ? 'en-IN' : (explicitLang || language));
 
     // 1. Try Google Cloud TTS via Backend endpoint if backend is online
-    if (backendStatus === 'online') {
+    if (backendStatus === 'online' && cloudSpeechReadyRef.current && text.length <= 950) {
       try {
         const abortCtrl = new AbortController();
         ttsAbortControllerRef.current = abortCtrl;
@@ -479,7 +496,7 @@ export const VoiceAssistant = () => {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            text: text.slice(0, 950),
+            text,
             language: langToUse,
             gender: 'FEMALE'
           }),
@@ -510,15 +527,13 @@ export const VoiceAssistant = () => {
         const utterance = new SpeechSynthesisUtterance(text);
         const voices = window.speechSynthesis.getVoices();
 
-        if (langToUse === 'en-US') {
-          const englishVoice = voices.find(
-            (v) => v.lang === 'en-US' || v.lang.startsWith('en')
-          );
+        if (langToUse === 'en-IN') {
+          const englishVoice = voices.find(v => v.lang === 'en-IN') || voices.find(v => v.lang.startsWith('en'));
           if (englishVoice) {
             utterance.voice = englishVoice;
-            utterance.lang = 'en-US';
+            utterance.lang = 'en-IN';
           } else {
-            utterance.lang = 'en-US';
+            utterance.lang = 'en-IN';
           }
         } else {
           utterance.lang = 'ta-IN';
@@ -527,9 +542,10 @@ export const VoiceAssistant = () => {
           );
           if (tamilVoice) {
             utterance.voice = tamilVoice;
-          } else {
-            const indianVoice = voices.find((v) => v.lang === 'en-IN' || v.lang.includes('IN'));
-            if (indianVoice) utterance.voice = indianVoice;
+          } else if (voices.length > 0) {
+            // Device lacks a local Tamil TTS voice; keep text response visible without error spam
+            setStatus('idle');
+            return;
           }
         }
 
@@ -560,9 +576,10 @@ export const VoiceAssistant = () => {
   }, [backendStatus, ttsSupported, stopAllAudio, playAudioContent, isOpen, language]);
 
   // Handle sending message to Backend Gemini AI Orchestrator
-  const handleSendMessage = useCallback(async (customText = null) => {
+  const handleSendMessage = useCallback(async (customText = null, explicitAction = null) => {
     const textToSend = (customText !== null ? customText : inputText).trim();
-    if (!textToSend) return;
+    if (!textToSend || requestBusyRef.current) return;
+    requestBusyRef.current = true;
 
     stopAllAudio();
     setLiveTranscript('');
@@ -589,35 +606,65 @@ export const VoiceAssistant = () => {
           text: m.text || ''
         }));
 
+      const payload = {
+        message: textToSend,
+        language,
+        history: historyToSend,
+        conversationId: conversationIdRef.current,
+        requestId: pendingRequestRef.current?.text === textToSend
+          ? pendingRequestRef.current.id
+          : (pendingRequestRef.current = { text: textToSend, id: crypto.randomUUID() }).id,
+        includeAudio: true
+      };
+      if (explicitAction?.action) {
+        payload.action = explicitAction.action;
+        payload.actionArgs = explicitAction.actionArgs || {};
+      }
+
       const response = await fetch(`${API_BASE_URL}/api/assistant/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: textToSend,
-          language,
-          history: historyToSend,
-          bookingDraft: bookingDraftRef.current,
-          includeAudio: true
-        }),
-        signal: AbortSignal.timeout(12000)
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(30000)
       });
 
       if (response.ok) {
         const data = await response.json();
+        pendingRequestRef.current = null;
+        if (data.conversationId) conversationIdRef.current = data.conversationId;
+        if (data.conversationExpired) conversationIdRef.current = null;
+        if (!panelOpenRef.current) {
+          setStatus('idle');
+          return;
+        }
         const isGemini = data.meta?.provider === 'google_gemini';
-        const replyText = data.reply?.text || (language === 'en-US' ? data.reply?.english : data.reply?.tamil) || '';
+        const replyText = data.reply?.text || (language === 'en-IN' ? data.reply?.english : data.reply?.tamil) || (language === 'en-IN' ? 'I could not complete that request. Please try again.' : 'கோரிக்கையை முடிக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.');
 
         // Synchronize booking draft
         if (data.bookingDraft !== undefined) {
           setBookingDraft(data.bookingDraft);
           bookingDraftRef.current = data.bookingDraft;
-        } else if (data.action?.type === 'bookingConfirmed' || data.action?.type === 'bookingCancelled') {
+          if (data.bookingDraft) {
+            setConfirmedResult(null);
+          }
+        }
+        if (data.action?.type === 'bookingConfirmed' && data.referenceCode) {
+          setBookingDraft(null);
+          bookingDraftRef.current = null;
+          setConfirmedResult({
+            referenceCode: data.referenceCode,
+            booking: data.action?.booking || null,
+            emailDelivery: data.emailDelivery || data.action?.emailDelivery || null,
+            applicablePriceInr: data.action?.applicablePriceInr ?? 0,
+            duplicate: Boolean(data.action?.duplicate)
+          });
+        } else if (data.action?.type === 'bookingCancelled' || data.intent === 'voice_booking_cancelled') {
           setBookingDraft(null);
           bookingDraftRef.current = null;
         }
 
         // If backend requested safe navigation or scroll action, trigger client action
-        if (data.action) {
+        if (data.success && data.action) {
           performClientAction(data.action);
         }
 
@@ -643,324 +690,182 @@ export const VoiceAssistant = () => {
 
         // Otherwise synthesize audio via client TTS fallback
         if (replyText) {
-          speakText(replyText, language);
+          speakText(replyText, /[\u0B80-\u0BFF]/.test(replyText) ? 'ta-IN' : 'en-IN');
         } else {
           setStatus('idle');
         }
+        return;
+      }
+
+      const errData = await response.json().catch(() => null);
+      if (response.status < 500) {
+        pendingRequestRef.current = null;
+      }
+      if (!panelOpenRef.current) {
+        setStatus('idle');
+        return;
+      }
+      if (errData?.error) {
+        setErrorMessage(errData.error);
+        setStatus('error');
+        isContinuousActiveRef.current = false;
         return;
       }
     } catch (err) {
       console.warn('[Gemini AI Voice API Fallback]:', err.message);
       setBackendStatus('offline');
+    } finally {
+      requestBusyRef.current = false;
     }
 
-    // Graceful offline fallback in English or Tamil with grounded actions
-    setTimeout(() => {
-      let replyText = '';
-      const lower = textToSend.toLowerCase();
-
-      // Check for navigation & scroll intents offline
-      if (lower.includes('home') || lower.includes('முகப்பு') || lower.includes('hero') || lower.includes('top of the page') || lower.includes('scroll to the top') || lower.includes('scroll to top')) {
-        performClientAction({ type: 'navigate_to_page', targetSection: '#hero' });
-        replyText = language === 'en-US'
-          ? 'Sure, opening the Home page now.'
-          : 'நிச்சயமாக, முகப்புப் பக்கத்தைத் திறக்கிறேன்.';
-      } else if (lower.includes('booking') || lower.includes('book') || lower.includes('முன்பதிவு') || lower.includes('appointment')) {
-        performClientAction({ type: 'navigate_to_page', targetSection: '#booking' });
-        replyText = language === 'en-US'
-          ? 'Navigating to the booking section now.'
-          : 'முன்பதிவு பிரிவுக்கு நகர்கிறேன்.';
-      } else if (lower.includes('availability') || lower.includes('available') || lower.includes('அட்டவணை') || lower.includes('slot') || lower.includes('calendar')) {
-        performClientAction({ type: 'navigate_to_page', targetSection: '#availability' });
-        replyText = language === 'en-US'
-          ? 'Here is the speaking availability calendar.'
-          : 'பேசும் நேர அட்டவணையைக் காட்டுகிறேன்.';
-      } else if (lower.includes('service') || lower.includes('சேவை') || lower.includes('சேவைகள்') || lower.includes('workshop')) {
-        performClientAction({ type: 'navigate_to_page', targetSection: '#services' });
-        replyText = language === 'en-US'
-          ? 'Opening the services section.'
-          : 'சேவைகள் பிரிவைத் திறக்கிறேன்.';
-      } else if (lower.includes('achievement') || lower.includes('metric') || lower.includes('stats') || lower.includes('சாதனை')) {
-        performClientAction({ type: 'navigate_to_page', targetSection: '#achievements' });
-        replyText = language === 'en-US'
-          ? 'Showing the key achievements and career milestones.'
-          : 'முக்கிய சாதனைகள் மற்றும் மைல்கற்களைக் காட்டுகிறேன்.';
-      } else if (lower.includes('event') || lower.includes('நிகழ்வு')) {
-        performClientAction({ type: 'navigate_to_page', targetSection: '#events' });
-        replyText = language === 'en-US'
-          ? 'Opening the upcoming events and speaking timeline.'
-          : 'வரவிருக்கும் நிகழ்வுகள் அட்டவணையைத் திறக்கிறேன்.';
-      } else if (lower.includes('ezhuth') || lower.includes('written') || (lower.includes('book') && (lower.includes('mvr') || lower.includes('he') || lower.includes('author')))) {
-        replyText = language === 'en-US'
-          ? 'According to the supplied profile, MVR has authored: Oru Nimidak Kadhai (Parts 1 & 2), Oru Nimidak Kavithai, Kaathirungal Kaadhalippom, Kadhaippoma, and Vizhumun Ezhumin.'
-          : 'MVR அவர்கள் எழுதிய நூல்கள்: ஒரு நிமிடக் கதை (பாகம் 1 & 2), ஒரு நிமிடக் கவிதை, காத்திருங்கள் காதலிப்போம், கதைப்போமா, மற்றும் விழுமுன் எழுமின்.';
-      } else if (lower.includes('award') || lower.includes('விருது') || lower.includes('virudhu')) {
-        replyText = language === 'en-US'
-          ? 'MVR has received numerous prestigious awards: Tamil Maamani (Tamil Development Dept), Comedy King (Vijay TV), Asathal Mannan (Sun TV), Tamil Ilaval, Tamil Thendral, 60 Nodi Arasan, Ilaya Bharathi, Tamil Nadhi, and Tamil Karpagatharu.'
-          : 'MVR பெற்ற முக்கிய விருதுகள்: தமிழ்மாமணி (தமிழ் வளர்ச்சித் துறை), காமெடி கிங் (விஜய் டிவி), அசத்தல் மன்னன் (சன் டிவி), தமிழ் இளவல், தமிழ்த் தென்றல், 60 நொடி அரசன், இளைய பாரதி, தமிழ் நதி, மற்றும் தமிழ்க் கற்பகத்தரு.';
-      } else if (lower.includes('study') || lower.includes('education') || lower.includes('கல்வி') || lower.includes('bca') || lower.includes('padich')) {
-        replyText = language === 'en-US'
-          ? 'MVR completed his schooling at Muthu Thevar Mukkulathor Higher Secondary School in Thirupparankundram, and earned his BCA degree from The Madura College, Madurai.'
-          : 'MVR அவர்களின் பள்ளிப்படிப்பு திருப்பரங்குன்றம் முத்து தேவர் முக்குலத்தோர் மேல்நிலைப்பள்ளியிலும், கல்லூரிப்படிப்பு மதுரை கல்லூரியில் BCA கணினிப் பயன்பாட்டியல் பட்டமாகவும் அமைந்தது.';
-      } else if (lower.includes('social') || lower.includes('service') || lower.includes('ஈதல்') || lower.includes('eedhal') || lower.includes('தூய்மைப்') || lower.includes('temple') || lower.includes('திருக்கோயில்') || lower.includes('கோயில்')) {
-        replyText = language === 'en-US'
-          ? 'Through Eedhal Foundation, MVR provides daily midday meals to Panchayat union sanitation workers. He is also actively dedicated to ancient temple preservation across Tamil Nadu.'
-          : 'ஈதல் அறக்கட்டளை மூலம் தூய்மைப் பணியாளர்களுக்கு தினமும் மதிய உணவு வழங்கி வருகிறார். மேலும் தமிழக பழமையான திருக்கோயில்கள் பாதுகாப்பு மற்றும் மறுசீரமைப்புப் பணிகளில் தீவிரமாக ஈடுபட்டு வருகிறார்.';
-      } else if (lower.includes('who is') || lower.includes('யார்') || (lower.includes('mvr') && (lower.includes('about') || lower.includes('pathi') || lower.includes('profile')))) {
-        replyText = language === 'en-US'
-          ? 'Madurai V. Ramakrishnan (MVR) from Madurai is a leading motivational speaker, life counselor, author, Tamil researcher, film lyricist, and social activist.'
-          : 'மதுரை வெ. இராமகிருஷ்ணன் அவர்கள் மதுரையைச் சேர்ந்த முன்னணித் தன்னம்பிக்கைப் பேச்சாளர், வாழ்வியல் ஆலோசகர், எழுத்தாளர், தமிழ் ஆய்வாளர், திரைப்பாடலாசிரியர் மற்றும் சமூகச் செயல்பாட்டாளர் ஆவார்.';
-      } else if (lower.includes('open about') || lower.includes('go to about') || lower.includes('about section') || lower.includes('about page') || lower.includes('அபௌட்')) {
-        performClientAction({ type: 'navigate_to_page', targetSection: '#about' });
-        replyText = language === 'en-US'
-          ? 'Taking you to the about section.'
-          : 'எங்களைப் பற்றிய விவரப் பகுதிக்கு அழைத்துச் செல்கிறேன்.';
-      } else if (lower.includes('contact') || lower.includes('தொடர்பு') || lower.includes('phone') || lower.includes('email') || lower.includes('office')) {
-        performClientAction({ type: 'navigate_to_page', targetSection: '#contact' });
-        replyText = language === 'en-US'
-          ? 'Opening the contact page.'
-          : 'தொடர்பு பிரிவைத் திறக்கிறேன்.';
-      } else if (lower.includes('scroll to the bottom') || lower.includes('scroll to bottom') || lower.includes('bottom') || lower.includes('கீழே')) {
-        performClientAction({ type: 'scrollPage', direction: 'bottom' });
-        replyText = language === 'en-US'
-          ? 'Scrolling to the bottom of the page.'
-          : 'பக்கத்தின் கீழே நகர்கிறேன்.';
-      } else if (lower.includes('previous section') || lower.includes('go back') || lower.includes('முந்தைய')) {
-        performClientAction({ type: 'scrollPage', direction: 'previous' });
-        replyText = language === 'en-US'
-          ? 'Returning to the previous section.'
-          : 'முந்தைய பகுதிக்குத் திரும்புகிறேன்.';
-      } else if (lower.includes('what is available') || lower.includes('overview') || lower.includes('என்னென்ன உள்ளன')) {
-        replyText = language === 'en-US'
-          ? 'On InspireUp, you can explore: 1. Speaking Services & Workshops, 2. Speaking Calendar & Availability, 3. Verified Session Booking, 4. Speaker Bio & Achievements, and 5. Direct Contact Channels.'
-          : 'InspireUp தளத்தில் உள்ளவை: 1. முதன்மை உரைச் சேவைகள், 2. பேசும் நேர அட்டவணை, 3. பாதுகாப்பான அமர்வு முன்பதிவு, 4. சாதனைகள் மற்றும் சுயவிவரம், 5. நேரடி தொடர்பு விவரங்கள்.';
-      } else if (lower.includes('explain') || lower.includes('content') || lower.includes('விளக்கு')) {
-        replyText = language === 'en-US'
-          ? 'This website represents MVR InspireUp - offering professional motivational addresses, youth empowerment programs, corporate leadership workshops, live calendar availability, and verified booking inquiries.'
-          : 'இந்த வலைத்தளம் MVR InspireUp-ன் அதிகாரப்பூர்வ பக்கமாகும். தலைமைத்துவப் பட்டறைகள், இளைஞர் ஊக்க உரைகள், நேரலை அமர்வு அட்டவணை மற்றும் பாதுகாப்பான முன்பதிவு ஆகியவற்றை வழங்குகிறது.';
-      } else {
-        replyText = language === 'en-US'
-          ? 'I am MVR JARVIS. You can ask me to open pages like home, booking, services, availability, or contact, or ask questions about our speaking programs.'
-          : 'வணக்கம்! நான் உங்கள் தமிழ் குரல் AI உதவியாளர். முகப்பு, முன்பதிவு, சேவைகள், நேர அட்டவணை, அல்லது தொடர்பு பிரிவுகளைத் திறக்க என்னிடம் கூறலாம்.';
-      }
-
-      const assistantMsg = {
-        id: Date.now() + 1,
-        sender: 'assistant',
-        text: replyText,
-        isDevMode: true,
-        time: formatCurrentTime()
-      };
-
-      setMessages((prev) => [...prev, assistantMsg]);
-      setLatestResponse(replyText);
-      speakText(replyText, language);
-    }, 300);
-  }, [inputText, messages, playAudioContent, speakText, stopAllAudio, language, performClientAction]);
-
-  // Cloud Speech-to-Text invocation fallback
-  const handleCloudTranscription = useCallback(async (audioBlob, mimeType) => {
-    setStatus('processing');
-    setErrorMessage(null);
-
-    try {
-      const reader = new FileReader();
-      reader.onloadend = async () => {
-        const base64Audio = reader.result;
-        if (!base64Audio || typeof base64Audio !== 'string') {
-          setStatus('idle');
-          return;
-        }
-
-        try {
-          const format = mimeType?.includes('ogg') ? 'audio/ogg' : 'audio/webm';
-          const res = await fetch(`${API_BASE_URL}/api/assistant/voice`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              audio: base64Audio,
-              format,
-              language
-            }),
-            signal: AbortSignal.timeout(10000)
-          });
-
-          const data = await res.json();
-          if (res.ok && data.success && data.transcript) {
-            setLiveTranscript(data.transcript);
-            // S2S: Automatically trigger Gemini response with transcribed speech
-            handleSendMessage(data.transcript);
-          } else {
-            setStatus('idle');
-            if (data.message) {
-              setErrorMessage(data.message);
-            }
-          }
-        } catch (err) {
-          console.warn('[Cloud STT fetch failed]:', err);
-          setStatus('idle');
-          setErrorMessage('Voice recognition timed out. Please speak again or type your query.');
-        }
-      };
-      reader.readAsDataURL(audioBlob);
-    } catch (err) {
-      console.warn('[Audio conversion error]:', err);
+    if (!panelOpenRef.current) {
       setStatus('idle');
-    }
-  }, [handleSendMessage, language]);
-
-  // Start Speech Recognition (en-US for English, en-IN for Tanglish, ta-IN for Tamil)
-  const startListening = useCallback(async () => {
-    stopAllAudio();
-    setErrorMessage(null);
-    setLiveTranscript('');
-
-    if (!navigator?.mediaDevices?.getUserMedia && !sttSupported) {
-      setErrorMessage('Speech recognition is not supported in this browser. Please use the text input below.');
-      setStatus('error');
       return;
     }
+    const isBookingPending = Boolean(bookingDraftRef.current?.active || bookingDraftRef.current?.awaitingConfirmation);
+    const replyText = isBookingPending
+      ? (language === 'en-IN'
+          ? 'The server could not return a result. If you were confirming a booking, retry the same confirmation to check its status; do not start a duplicate booking.'
+          : 'Server பதில் கிடைக்கவில்லை. Booking உறுதிப்படுத்தியிருந்தால், புதிய booking தொடங்காமல் அதே உறுதிப்படுத்தலை மீண்டும் சொல்லி நிலையைச் சரிபார்க்கவும்.')
+      : (language === 'en-IN'
+          ? 'The server is temporarily unreachable. Please check your connection and try again.'
+          : 'Server இணைப்பு தற்காலிகமாக கிடைக்கவில்லை. சிறிது நேரம் கழித்து மீண்டும் முயற்சிக்கவும்.');
+    setErrorMessage(replyText);
+    setMessages(previous => [...previous, { id: Date.now(), sender: 'assistant', text: replyText, time: formatCurrentTime() }]);
+    setLatestResponse(replyText);
+    isContinuousActiveRef.current = false;
+    speakText(replyText, language);
+  }, [inputText, messages, playAudioContent, speakText, stopAllAudio, language, performClientAction]);
 
+  // Speech recognition owns one capture at a time. Each capture has a generation
+  // so late permission, recorder, or cloud callbacks cannot submit a cancelled turn.
+  const startListening = useCallback(async () => {
+    if (requestBusyRef.current) return;
+    stopAllAudio();
+    const generation = captureGenerationRef.current;
+    const active = () => generation === captureGenerationRef.current && panelOpenRef.current;
+    transcriptRef.current = '';
+    setLiveTranscript(''); setInputText(''); setErrorMessage(null);
+    let submitted = false;
+    let recorder = null;
+    let recognition = null;
     let stream = null;
-    if (navigator?.mediaDevices?.getUserMedia) {
-      try {
+    const chunks = [];
+    const release = () => {
+      clearTimeout(recordingTimerRef.current);
+      stream?.getTracks().forEach(track => track.stop());
+      if (mediaStreamRef.current === stream) mediaStreamRef.current = null;
+    };
+    const fail = message => {
+      if (!active() || submitted) return;
+      submitted = true; release();
+      setErrorMessage(message); setStatus('error');
+      // Speak the error once; do not automatically rearm after an error.
+      isContinuousActiveRef.current = false;
+      speakText(message, language);
+    };
+    const send = transcript => {
+      if (!active() || submitted || !transcript?.trim()) return;
+      submitted = true; release();
+      setLiveTranscript(transcript);
+      handleSendMessage(transcript);
+    };
+    const finish = () => {
+      if (!active() || submitted) return;
+      try { recognition?.stop(); } catch { /* already stopped */ }
+      if (transcriptRef.current.trim()) { send(transcriptRef.current); return; }
+      if (recorder?.state === 'recording') recorder.stop();
+      else fail(language === 'en-IN' ? 'I did not hear any speech. Please tap the microphone and try again.' : 'பேச்சு கேட்கவில்லை. மைக்கைத் தொட்டு மீண்டும் பேசுங்கள்.');
+    };
+    finishCaptureRef.current = finish;
+    if (!navigator.mediaDevices?.getUserMedia && !sttSupported) {
+      fail(language === 'en-IN' ? 'Voice input is unavailable in this browser. Please use a browser that supports microphone input.' : 'இந்த browser-ல் குரல் உள்ளீடு கிடைக்கவில்லை. மைக் வசதியுள்ள browser-ஐ பயன்படுத்துங்கள்.');
+      return;
+    }
+    try {
+      if (navigator.mediaDevices?.getUserMedia) {
         stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        if (!active()) { release(); return; }
         mediaStreamRef.current = stream;
-      } catch (err) {
-        console.warn('[Microphone permission error]:', err);
-        setStatus('error');
-        if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
-          setErrorMessage('Microphone access was denied. Please allow microphone permissions in your browser.');
-        } else {
-          setErrorMessage('Microphone could not be accessed. Please type your query below.');
-        }
-        return;
       }
+    } catch {
+      fail(language === 'en-IN' ? 'Microphone access is unavailable. Please allow microphone permission and try again.' : 'மைக் அணுகல் கிடைக்கவில்லை. மைக் அனுமதி கொடுத்து மீண்டும் முயற்சிக்கவும்.');
+      return;
     }
-
-    if (stream) {
-      try {
-        let mimeType = 'audio/webm;codecs=opus';
-        if (typeof MediaRecorder !== 'undefined') {
-          if (!MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) {
-            if (MediaRecorder.isTypeSupported('audio/webm')) {
-              mimeType = 'audio/webm';
-            } else if (MediaRecorder.isTypeSupported('audio/ogg;codecs=opus')) {
-              mimeType = 'audio/ogg;codecs=opus';
-            } else {
-              mimeType = '';
-            }
-          }
-        }
-
-        const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
-        mediaRecorderRef.current = recorder;
-        audioChunksRef.current = [];
-
-        recorder.ondataavailable = (e) => {
-          if (e.data && e.data.size > 0) {
-            audioChunksRef.current.push(e.data);
-          }
-        };
-
-        recorder.onstop = async () => {
-          if (mediaStreamRef.current) {
+    // Record only when a configured server fallback can process the audio.
+    if (stream && cloudSpeechReadyRef.current && typeof MediaRecorder !== 'undefined') {
+      const mimeType = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'].find(type => MediaRecorder.isTypeSupported(type));
+      if (mimeType) {
+        try {
+          recorder = new MediaRecorder(stream, { mimeType });
+          mediaRecorderRef.current = recorder;
+          recorder.ondataavailable = event => { if (event.data?.size) chunks.push(event.data); };
+          recorder.onstop = async () => {
+            release();
+            if (!active() || submitted) return;
+            if (transcriptRef.current.trim()) { send(transcriptRef.current); return; }
+            if (!chunks.length) { fail('No speech was captured. Please try again.'); return; }
+            setStatus('processing');
             try {
-              mediaStreamRef.current.getTracks().forEach((track) => track.stop());
+              const audio = await new Promise((resolve, reject) => {
+                const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject;
+                reader.readAsDataURL(new Blob(chunks, { type: mimeType }));
+              });
+              if (!active()) return;
+              const response = await fetch(`${API_BASE_URL}/api/assistant/voice`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ audio, format: mimeType.split(';')[0], language }), signal: AbortSignal.timeout(15000),
+              });
+              const result = await response.json();
+              if (!active()) return;
+              if (!response.ok || !result.success || !result.transcript?.trim()) throw new Error('recognition_failed');
+              send(result.transcript);
             } catch {
-              // ignore
+              fail(language === 'en-IN' ? 'I could not recognize that. Please tap the microphone and say it again.' : 'பேச்சைப் புரிந்துகொள்ள முடியவில்லை. மைக்கைத் தொட்டு மீண்டும் சொல்லுங்கள்.');
             }
-            mediaStreamRef.current = null;
-          }
-
-          const chunks = audioChunksRef.current;
-          const audioBlob = chunks.length > 0 ? new Blob(chunks, { type: mimeType || 'audio/webm' }) : null;
-
-          // If browser STT captured transcript, it is already handled. Otherwise send to Cloud STT
-          if (!liveTranscript.trim() && audioBlob && audioBlob.size > 1500) {
-            await handleCloudTranscription(audioBlob, mimeType);
-          }
-        };
-
-        recorder.start(250);
-        setStatus('listening');
-      } catch (recorderErr) {
-        console.warn('[MediaRecorder initialization error]:', recorderErr);
+          };
+          recorder.start(250);
+        } catch { recorder = null; }
       }
     }
-
-    // Start browser Web SpeechRecognition in language-specific acoustic model
     if (sttSupported) {
-      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       try {
-        const recognition = new SpeechRecognition();
-        recognition.continuous = false;
-        recognition.interimResults = true;
-        recognition.lang = language === 'en-US' ? 'en-US' : 'ta-IN';
-
-        recognition.onstart = () => {
-          setStatus('listening');
-          setErrorMessage(null);
-        };
-
-        recognition.onresult = (event) => {
-          const currentTranscript = Array.from(event.results)
-            .map((res) => res[0].transcript)
-            .join('');
-
-          setLiveTranscript(currentTranscript);
-          setInputText(currentTranscript);
-
-          // Reset silence auto-submit timer on each new speech piece
-          if (silenceTimerRef.current) {
-            clearTimeout(silenceTimerRef.current);
-          }
-
-          // Auto-submit on completion or speech pause
-          const isFinal = Boolean(event.results[event.results.length - 1]?.isFinal);
-          if (isFinal && currentTranscript.trim().length > 1) {
-            silenceTimerRef.current = setTimeout(() => {
-              if (recognitionRef.current) {
-                try {
-                  recognitionRef.current.stop();
-                } catch {
-                  // ignore
-                }
-              }
-              handleSendMessage(currentTranscript.trim());
-            }, 800);
-          }
-        };
-
-        recognition.onerror = (event) => {
-          console.warn('[InspireUp SpeechRecognition Error]:', event.error);
-          if (event.error === 'not-allowed') {
-            setStatus('error');
-            setErrorMessage('Microphone access was denied.');
-          } else if (event.error === 'no-speech') {
-            setStatus('idle');
-          } else {
-            setStatus('idle');
-          }
-        };
-
-        recognition.onend = () => {
-          if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
-            try {
-              mediaRecorderRef.current.stop();
-            } catch {
-              // ignore
-            }
-          }
-        };
-
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        recognition = new SpeechRecognition();
         recognitionRef.current = recognition;
+        recognition.continuous = false; recognition.interimResults = true; recognition.lang = language;
+        recognition.onresult = event => {
+          if (!active() || submitted) return;
+          const finalResult = event.results[event.results.length - 1];
+          const confidence = finalResult?.[0]?.confidence;
+          if (finalResult?.isFinal && confidence > 0 && confidence < 0.6) {
+            fail(language === 'en-IN' ? 'I am not sure I heard that correctly. Please say it again.' : 'பேச்சு தெளிவாகக் கேட்கவில்லை. மீண்டும் சொல்லுங்கள்.');
+            return;
+          }
+          const transcript = Array.from(event.results).map(result => result[0].transcript).join(' ');
+          transcriptRef.current = transcript;
+          setLiveTranscript(transcript); setInputText(transcript);
+          clearTimeout(silenceTimerRef.current);
+          if (event.results[event.results.length - 1]?.isFinal) silenceTimerRef.current = setTimeout(() => send(transcript), 450);
+        };
+        recognition.onend = finish;
+        recognition.onerror = event => {
+          if (event.error === 'aborted') return;
+          if (recorder?.state === 'recording' && event.error !== 'not-allowed') recorder.stop();
+          else fail(language === 'en-IN' ? 'Speech recognition failed. Please check microphone permission and try again.' : 'பேச்சை அறிய முடியவில்லை. மைக் அனுமதியைச் சரிபார்த்து மீண்டும் பேசுங்கள்.');
+        };
         recognition.start();
-      } catch (err) {
-        console.warn('[SpeechRecognition Start Exception]:', err);
+      } catch {
+        if (!recorder) { fail('Speech recognition could not start. Please try again.'); return; }
       }
+    } else if (!recorder) {
+      fail(language === 'en-IN' ? 'This browser needs the server speech service, which is not configured yet.' : 'இந்த browser-க்கு server speech வசதி தேவை. அது இன்னும் அமைக்கப்படவில்லை.');
+      return;
     }
-  }, [handleCloudTranscription, handleSendMessage, liveTranscript, sttSupported, stopAllAudio, language]);
+    isContinuousActiveRef.current = continuousMode;
+    setStatus('listening');
+    recordingTimerRef.current = setTimeout(finish, 20000);
+  }, [stopAllAudio, handleSendMessage, speakText, language, sttSupported, continuousMode]);
 
   // Keep startListening ref updated
   useEffect(() => {
@@ -974,8 +879,7 @@ export const VoiceAssistant = () => {
       if (liveTranscript.trim()) {
         handleSendMessage(liveTranscript.trim());
       } else {
-        stopAllAudio();
-        setStatus('idle');
+        finishCaptureRef.current?.();
       }
     } else if (status === 'speaking') {
       // User tapped while speaking: interrupt speech
@@ -1030,6 +934,10 @@ export const VoiceAssistant = () => {
   // Clear conversation
   const handleClearConversation = () => {
     stopAllAudio();
+    conversationIdRef.current = null;
+    pendingRequestRef.current = null;
+    setBookingDraft(null); bookingDraftRef.current = null;
+    setConfirmedResult(null);
     const resetGreeting = GREETINGS[language] || GREETINGS['ta-IN'];
     setMessages([{
       id: Date.now(),
@@ -1102,7 +1010,7 @@ export const VoiceAssistant = () => {
                   </h3>
                   <span className="gemini-tag">Gemini AI</span>
                   <span className="tamil-voice-pill">
-                    {language === 'en-US' ? 'English' : 'தமிழ் குரல்'}
+                    {language === 'en-IN' ? 'English' : 'தமிழ் குரல்'}
                   </span>
                 </div>
               </div>
@@ -1152,9 +1060,9 @@ export const VoiceAssistant = () => {
             </button>
             <button
               type="button"
-              className={`s2s-lang-chip ${language === 'en-US' ? 'active' : ''}`}
-              onClick={() => handleLanguageChange('en-US')}
-              aria-pressed={language === 'en-US'}
+              className={`s2s-lang-chip ${language === 'en-IN' ? 'active' : ''}`}
+              onClick={() => handleLanguageChange('en-IN')}
+              aria-pressed={language === 'en-IN'}
             >
               English
             </button>
@@ -1189,7 +1097,7 @@ export const VoiceAssistant = () => {
                       ? 'Submit speech'
                       : status === 'speaking'
                         ? 'Stop speaking'
-                        : language === 'en-US'
+                        : language === 'en-IN'
                           ? 'Tap to speak in English'
                           : 'தமிழில் பேச தொடங்குங்கள்'
                   }
@@ -1230,26 +1138,26 @@ export const VoiceAssistant = () => {
                 <div className="orb-action-caption">
                   {status === 'idle' && (
                     <span className="caption-text">
-                      {language === 'en-US'
+                      {language === 'en-IN'
                         ? 'Tap the orb to speak in English'
                         : 'ஆர்பைத் தொட்டு தமிழில் பேசுங்கள் (Tap to Speak)'}
                     </span>
                   )}
                   {status === 'listening' && (
                     <span className="caption-text caption-listening">
-                      {language === 'en-US'
+                      {language === 'en-IN'
                         ? 'Listening in English... will respond automatically'
                         : 'கேட்கிறது... பேசி முடித்ததும் தானாகப் பதிலளிக்கும்'}
                     </span>
                   )}
                   {status === 'processing' && (
                     <span className="caption-text caption-processing">
-                      {language === 'en-US' ? 'Gemini AI is thinking...' : 'Gemini AI பதிலைத் தயாரிக்கிறது...'}
+                      {language === 'en-IN' ? 'Gemini AI is thinking...' : 'Gemini AI பதிலைத் தயாரிக்கிறது...'}
                     </span>
                   )}
                   {status === 'speaking' && (
                     <span className="caption-text caption-speaking">
-                      {language === 'en-US'
+                      {language === 'en-IN'
                         ? 'Speaking in English • Tap orb to stop'
                         : 'தமிழில் பேசுகிறது • நிறுத்த ஆர்பைத் தொடவும்'}
                     </span>
@@ -1270,13 +1178,13 @@ export const VoiceAssistant = () => {
                 {status === 'listening' ? (
                   <div className="display-box user-live-box">
                     <span className="speaker-tag user-tag">
-                      {language === 'en-US'
+                      {language === 'en-IN'
                         ? 'Your Speech (English):'
                         : 'உங்கள் பேச்சு (Tamil):'}
                     </span>
                     <p className="speech-quote">
                       {liveTranscript || (
-                        language === 'en-US'
+                        language === 'en-IN'
                           ? 'Speak now in English... words will appear here.'
                           : 'பேசுங்கள்... உங்கள் வார்த்தைகள் இங்கு தோன்றும்.'
                       )}
@@ -1286,10 +1194,19 @@ export const VoiceAssistant = () => {
                   <div className="display-box assistant-box">
                     <div className="assistant-box-header">
                       <span className="speaker-tag gemini-tag-sm">
-                        {language === 'en-US'
+                        {language === 'en-IN'
                           ? 'MVR JARVIS (English):'
                           : 'MVR JARVIS (Tamil):'}
                       </span>
+                      <button
+                        type="button"
+                        className="btn-stop-audio-sm"
+                        aria-label="Repeat last response"
+                        onClick={() => speakText(latestResponse || GREETINGS[language], language)}
+                      >
+                        <IconSpeaker size={13} />
+                        <span>{language === 'en-IN' ? 'Repeat' : 'மீண்டும்'}</span>
+                      </button>
                       {status === 'speaking' && (
                         <button
                           type="button"
@@ -1308,40 +1225,251 @@ export const VoiceAssistant = () => {
                   </div>
                 )}
 
-                {/* Active Dynamic Voice Booking Draft Status Pill */}
-                {bookingDraft && bookingDraft.eventDate && (
-                  <div
-                    className="voice-booking-draft-card"
-                    style={{
-                      margin: '10px 0',
-                      padding: '8px 12px',
-                      borderRadius: '8px',
-                      background: 'rgba(245, 184, 0, 0.12)',
-                      border: '1px solid rgba(245, 184, 0, 0.4)',
-                      fontSize: '12px',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '4px',
-                      color: '#f8fafc'
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <strong style={{ color: '#f5b800' }}>
-                        ✍️ {language === 'en-US' ? 'Voice Booking in Progress' : 'குரல் முன்பதிவு நடைமுறையில்...'}
-                      </strong>
-                      <span style={{ fontSize: '11px', opacity: 0.8 }}>
+                {/* Active Dynamic Voice Booking Summary & Slot Selection Card */}
+                {bookingDraft && !confirmedResult && (
+                  bookingDraft.eventDate ||
+                  bookingDraft.serviceType ||
+                  bookingDraft.organizerName ||
+                  bookingDraft.organization ||
+                  bookingDraft.city ||
+                  bookingDraft.email ||
+                  bookingDraft.phone ||
+                  (bookingDraft.suggestedAlternatives?.length > 0)
+                ) && (
+                  <div className="voice-booking-draft-card" role="region" aria-label="Voice booking summary">
+                    <div className="voice-booking-draft-header">
+                      <strong className="voice-booking-draft-title">
                         {bookingDraft.awaitingConfirmation
-                          ? (language === 'en-US' ? 'Awaiting Confirmation' : 'உறுதிப்படுத்தல் தேவை')
-                          : (language === 'en-US' ? 'Collecting Details' : 'விவரங்கள் பெறப்படுகின்றன')}
+                          ? (language === 'en-IN' ? '📋 Booking Summary — Confirm to Submit' : '📋 முன்பதிவு சுருக்கம் — உறுதிப்படுத்தவும்')
+                          : (language === 'en-IN' ? '✍️ Voice Booking in Progress' : '✍️ குரல் முன்பதிவு நடைமுறையில்')}
+                      </strong>
+                      <span className={`voice-booking-stage-badge ${bookingDraft.awaitingConfirmation ? 'ready' : ''}`}>
+                        {bookingDraft.awaitingConfirmation
+                          ? (language === 'en-IN' ? 'Awaiting Confirmation' : 'உறுதிப்படுத்தல் தேவை')
+                          : (language === 'en-IN' ? 'Collecting Details' : 'விவரங்கள் பெறப்படுகின்றன')}
                       </span>
                     </div>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', fontSize: '11px', color: '#cbd5e1' }}>
-                      <span>📅 <strong>{bookingDraft.displayDate || bookingDraft.eventDate}</strong></span>
-                      {bookingDraft.serviceType && <span>• 🎯 {bookingDraft.serviceType}</span>}
-                      {bookingDraft.city && <span>• 📍 {bookingDraft.city}</span>}
-                      {bookingDraft.organizerName && <span>• 👤 {bookingDraft.organizerName}</span>}
-                      {bookingDraft.phone && <span>• 📞 {bookingDraft.phone}</span>}
+
+                    <div className="voice-booking-draft-grid">
+                      {(bookingDraft.displayDate || bookingDraft.eventDate) && (
+                        <span>📅 <strong>{bookingDraft.displayDate || bookingDraft.eventDate}</strong></span>
+                      )}
+                      {bookingDraft.serviceType && (
+                        <span>🎯 {bookingDraft.serviceType}</span>
+                      )}
+                      {(bookingDraft.matchedDbSlotTime || bookingDraft.preferredSlot) && (
+                        <span>⏰ {bookingDraft.matchedDbSlotTime || bookingDraft.preferredSlot}</span>
+                      )}
+                      {bookingDraft.eventFormat && (
+                        <span>🧭 {bookingDraft.eventFormat}</span>
+                      )}
+                      {bookingDraft.audienceSize && (
+                        <span>👥 {bookingDraft.audienceSize}</span>
+                      )}
+                      {bookingDraft.organizerName && (
+                        <span>👤 {bookingDraft.organizerName}</span>
+                      )}
+                      {bookingDraft.organization && (
+                        <span>🏢 {bookingDraft.organization}</span>
+                      )}
+                      {bookingDraft.city && (
+                        <span>📍 {bookingDraft.city}</span>
+                      )}
+                      {bookingDraft.phone && (
+                        <span>📞 {bookingDraft.phone}</span>
+                      )}
+                      {bookingDraft.email && (
+                        <span>✉️ {bookingDraft.email}</span>
+                      )}
+                      <span className="voice-booking-price-tag">
+                        💰 {language === 'en-IN' ? 'Applicable Price: ₹0 (Free Request)' : 'கட்டணம்: ₹0 (இலவச கோரிக்கை)'}
+                      </span>
                     </div>
+
+                    {!bookingDraft.awaitingConfirmation && Array.isArray(bookingDraft.missingFields) && bookingDraft.missingFields.length > 0 && (
+                      <div className="voice-booking-missing-row">
+                        <span className="voice-booking-missing-label">
+                          {language === 'en-IN' ? 'Still needed:' : 'தேவையான விவரங்கள்:'}
+                        </span>
+                        <span className="voice-booking-missing-list">
+                          {bookingDraft.missingFields.map((fieldKey) => ({
+                            eventDate: language === 'en-IN' ? 'Event Date' : 'தேதி',
+                            serviceType: language === 'en-IN' ? 'Service' : 'சேவை',
+                            preferredSlot: language === 'en-IN' ? 'Time Slot' : 'நேரம்',
+                            eventFormat: language === 'en-IN' ? 'Format' : 'நிகழ்வு முறை',
+                            audienceSize: language === 'en-IN' ? 'Audience Size' : 'பார்வையாளர்கள்',
+                            organizerName: language === 'en-IN' ? 'Organizer Name' : 'ஏற்பாட்டாளர் பெயர்',
+                            email: language === 'en-IN' ? 'Email' : 'மின்னஞ்சல்',
+                            phone: language === 'en-IN' ? 'Phone' : 'தொலைபேசி',
+                            organization: language === 'en-IN' ? 'Organization' : 'நிறுவனம்',
+                            city: language === 'en-IN' ? 'City / Venue' : 'நகரம் / இடம்'
+                          }[fieldKey] || fieldKey)).join(', ')}
+                        </span>
+                      </div>
+                    )}
+
+                    {Array.isArray(bookingDraft.suggestedAlternatives) && bookingDraft.suggestedAlternatives.length > 0 && (
+                      <div className="voice-booking-alts-wrapper">
+                        <div className="voice-booking-alts-label">
+                          {language === 'en-IN' ? 'Available Alternative Slots (tap to select):' : 'கிடைக்கும் மாற்று நேரங்கள் (தேர்வு செய்ய தட்டவும்):'}
+                        </div>
+                        <div className="booking-alt-pills">
+                          {bookingDraft.suggestedAlternatives.map((alt, idx) => {
+                            const altDate = alt.slot_date ? String(alt.slot_date).split('T')[0] : null;
+                            const altPrompt = altDate ? `${altDate} ${alt.slot_time}` : alt.slot_time;
+                            return (
+                              <button
+                                key={`${altDate || 'same'}-${alt.slot_time}-${idx}`}
+                                type="button"
+                                className="booking-alt-pill"
+                                disabled={isLoading}
+                                onClick={() => handleSendMessage(altPrompt)}
+                              >
+                                {altDate ? `${altDate} • ` : ''}{alt.slot_time}{alt.label ? ` (${alt.label})` : ''}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    {bookingDraft.awaitingConfirmation ? (
+                      <div className="booking-action-row">
+                        <button
+                          type="button"
+                          className="btn-confirm-voice"
+                          disabled={isLoading}
+                          onClick={() =>
+                            handleSendMessage(
+                              language === 'en-IN' ? 'Yes, confirm booking' : 'ஆம், முன்பதிவை உறுதி செய்யவும்',
+                              { action: 'confirmBooking', actionArgs: {} }
+                            )
+                          }
+                        >
+                          ✅ {language === 'en-IN' ? 'Confirm Booking (₹0)' : 'உறுதி செய் (₹0)'}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-edit-voice"
+                          disabled={isLoading}
+                          onClick={() => {
+                            if (startListeningRef.current) {
+                              startListeningRef.current();
+                            }
+                          }}
+                        >
+                          🎤 {language === 'en-IN' ? 'Edit by Voice' : 'குரலில் திருத்து'}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-cancel-voice"
+                          disabled={isLoading}
+                          onClick={() =>
+                            handleSendMessage(
+                              language === 'en-IN' ? 'Cancel booking' : 'முன்பதிவை ரத்து செய்',
+                              { action: 'cancelBooking', actionArgs: {} }
+                            )
+                          }
+                        >
+                          ✕ {language === 'en-IN' ? 'Cancel' : 'ரத்து'}
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="booking-action-row compact">
+                        <button
+                          type="button"
+                          className="btn-edit-voice"
+                          disabled={isLoading}
+                          onClick={() => {
+                            if (startListeningRef.current) {
+                              startListeningRef.current();
+                            }
+                          }}
+                        >
+                          🎤 {language === 'en-IN' ? 'Answer by Voice' : 'குரலில் பதில் சொல்ல'}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-cancel-voice"
+                          disabled={isLoading}
+                          onClick={() =>
+                            handleSendMessage(
+                              language === 'en-IN' ? 'Cancel booking' : 'முன்பதிவை ரத்து செய்',
+                              { action: 'cancelBooking', actionArgs: {} }
+                            )
+                          }
+                        >
+                          ✕ {language === 'en-IN' ? 'Cancel' : 'ரத்து'}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Confirmed Booking Receipt & Real Email Delivery Status Card */}
+                {confirmedResult && (
+                  <div className="voice-booking-confirmed-card" role="status" aria-live="polite">
+                    <div className="voice-booking-confirmed-header">
+                      <div>
+                        <strong className="voice-booking-confirmed-title">
+                          {confirmedResult.duplicate
+                            ? (language === 'en-IN' ? '✅ Booking Already Confirmed' : '✅ முன்பதிவு ஏற்கனவே உறுதி செய்யப்பட்டது')
+                            : (language === 'en-IN' ? '✅ Booking Confirmed' : '✅ முன்பதிவு உறுதி செய்யப்பட்டது')}
+                        </strong>
+                        <div className="voice-booking-ref-badge">
+                          {language === 'en-IN' ? 'Ref:' : 'குறியீடு:'} <code>{confirmedResult.referenceCode}</code>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        className="voice-booking-receipt-dismiss"
+                        aria-label="Close booking receipt"
+                        onClick={() => setConfirmedResult(null)}
+                      >
+                        ✕
+                      </button>
+                    </div>
+
+                    {confirmedResult.booking && (
+                      <div className="voice-booking-draft-grid">
+                        {(confirmedResult.booking.event_date || confirmedResult.booking.eventDate) && (
+                          <span>📅 <strong>{String(confirmedResult.booking.event_date || confirmedResult.booking.eventDate).split('T')[0]}</strong></span>
+                        )}
+                        {(confirmedResult.booking.service_type || confirmedResult.booking.serviceType) && (
+                          <span>🎯 {confirmedResult.booking.service_type || confirmedResult.booking.serviceType}</span>
+                        )}
+                        {(confirmedResult.booking.preferred_slot || confirmedResult.booking.preferredSlot) && (
+                          <span>⏰ {confirmedResult.booking.preferred_slot || confirmedResult.booking.preferredSlot}</span>
+                        )}
+                        {(confirmedResult.booking.organizer_name || confirmedResult.booking.organizerName) && (
+                          <span>👤 {confirmedResult.booking.organizer_name || confirmedResult.booking.organizerName}</span>
+                        )}
+                        {(confirmedResult.booking.organization || confirmedResult.booking.city) && (
+                          <span>📍 {[confirmedResult.booking.organization, confirmedResult.booking.city].filter(Boolean).join(', ')}</span>
+                        )}
+                        <span className="voice-booking-price-tag">
+                          💰 {language === 'en-IN' ? `Applicable Price: ₹${confirmedResult.applicablePriceInr ?? 0}` : `கட்டணம்: ₹${confirmedResult.applicablePriceInr ?? 0}`}
+                        </span>
+                      </div>
+                    )}
+
+                    {confirmedResult.emailDelivery && (
+                      <div className={`voice-booking-email-status ${confirmedResult.emailDelivery.sent ? 'sent' : confirmedResult.emailDelivery.status === 'failed' ? 'failed' : 'info'}`}>
+                        {confirmedResult.emailDelivery.sent
+                          ? (language === 'en-IN'
+                              ? `📧 Confirmation email sent to ${confirmedResult.emailDelivery.recipient}`
+                              : `📧 உறுதிப்படுத்தல் மின்னஞ்சல் ${confirmedResult.emailDelivery.recipient}-க்கு அனுப்பப்பட்டது`)
+                          : confirmedResult.emailDelivery.status === 'failed'
+                            ? (language === 'en-IN'
+                                ? `⚠️ Confirmation email failed (${confirmedResult.emailDelivery.error || 'SMTP error'}). Reference saved.`
+                                : `⚠️ மின்னஞ்சல் அனுப்புவதில் சிக்கல் (${confirmedResult.emailDelivery.error || 'SMTP பிழை'}). முன்பதிவு சேமிக்கப்பட்டது.`)
+                            : confirmedResult.emailDelivery.status === 'skipped_duplicate'
+                              ? (language === 'en-IN'
+                                  ? 'ℹ️ Already confirmed earlier; duplicate email skipped.'
+                                  : 'ℹ️ ஏற்கனவே உறுதி செய்யப்பட்டதால் நகல் மின்னஞ்சல் தவிர்க்கப்பட்டது.')
+                              : (confirmedResult.emailDelivery.message || 'ℹ️ Confirmation saved in database.')}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -1356,7 +1484,7 @@ export const VoiceAssistant = () => {
                 >
                   <span className="toggle-switch-dot"></span>
                   <span>
-                    {language === 'en-US'
+                    {language === 'en-IN'
                       ? 'Continuous Conversation (Gemini Live)'
                       : 'தொடர் உரையாடல் முறை (Gemini Live Mode)'}
                   </span>
@@ -1366,7 +1494,7 @@ export const VoiceAssistant = () => {
               {/* Voice Quick Actions (Adapts to English & Tamil) */}
               <div className="tamil-quick-chips-wrapper">
                 <span className="chips-label">
-                  {language === 'en-US'
+                  {language === 'en-IN'
                     ? 'Quick Prompts (English):'
                     : 'தமிழில் கேட்கலாம்:'}
                 </span>
@@ -1389,7 +1517,7 @@ export const VoiceAssistant = () => {
             <div className="transcript-scroll-area">
               <div className="transcript-header-info">
                 <span>
-                  Conversation History • {language === 'en-US' ? 'English' : 'தமிழ்'}
+                  Conversation History • {language === 'en-IN' ? 'English' : 'தமிழ்'}
                 </span>
               </div>
               {messages.map((msg) => (
@@ -1408,7 +1536,7 @@ export const VoiceAssistant = () => {
                     {msg.isGemini && (
                       <div className="gemini-powered-pill">
                         <IconSparkle size={12} />
-                        <span>Google Gemini AI ({language === 'en-US' ? 'English' : 'Tamil'})</span>
+                        <span>Google Gemini AI ({language === 'en-IN' ? 'English' : 'Tamil'})</span>
                       </div>
                     )}
                     {msg.sender === 'assistant' && ttsSupported && (
@@ -1437,7 +1565,7 @@ export const VoiceAssistant = () => {
             <div className="panel-footer-controls">
               <div className="active-speech-banner">
                 <span>
-                  {language === 'en-US'
+                  {language === 'en-IN'
                     ? 'Speaking voice response...'
                     : 'தமிழில் குரல் ஒலிக்கிறது...'}
                 </span>

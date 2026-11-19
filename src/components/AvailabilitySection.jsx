@@ -1,202 +1,213 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { IconClock, IconCheck, IconSearch, IconAlertCircle } from './Icons';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { IconCheck, IconSearch, IconAlertCircle } from './Icons';
+
+const API_BASE = 'http://localhost:5000';
+
+function getTodayISTDateString() {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).formatToParts(new Date());
+  const y = parts.find((p) => p.type === 'year')?.value;
+  const m = parts.find((p) => p.type === 'month')?.value;
+  const d = parts.find((p) => p.type === 'day')?.value;
+  return `${y}-${m}-${d}`;
+}
+
+function buildNavigableMonths(todayIso) {
+  const [startYear, startMonth] = todayIso.split('-').map((n) => parseInt(n, 10));
+  const list = [];
+  for (let offset = 0; offset <= 12; offset += 1) {
+    const dt = new Date(Date.UTC(startYear, startMonth - 1 + offset, 1));
+    const y = dt.getUTCFullYear();
+    const m = dt.getUTCMonth() + 1;
+    const key = `${y}-${String(m).padStart(2, '0')}`;
+    const label = dt.toLocaleDateString('en-US', {
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC'
+    });
+    const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    const firstWeekday = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7; // Mon=0 .. Sun=6
+    list.push({ key, label, year: y, month: m, daysInMonth, firstWeekday });
+  }
+  return list;
+}
+
+function getReadableSlotTitle(slot, idx) {
+  if (slot?.label && slot?.slot_time) return `${slot.label} (${slot.slot_time})`;
+  return slot?.label || slot?.slot_time || (idx === 0 ? 'First Slot' : 'Second Slot');
+}
+
+function getSlotSelectionValue(slot) {
+  const raw = `${slot?.label || ''} ${slot?.slot_time || ''}`.toLowerCase();
+  if (raw.includes('first slot') || raw.includes('10:00')) return 'First Slot';
+  if (raw.includes('second slot') || raw.includes('05:30') || raw.includes('5:30')) return 'Second Slot';
+  return slot?.label || slot?.slot_time || 'First Slot';
+}
 
 export const AvailabilitySection = () => {
-  // Current calendar baseline (Today = October 22, 2026)
-  const [todayStart] = useState(() => {
-    const now = new Date();
-    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  });
+  const [todayIso] = useState(() => getTodayISTDateString());
+  const monthsList = useMemo(() => buildNavigableMonths(todayIso), [todayIso]);
 
-  const [todayIso] = useState(() => {
-    const now = new Date();
-    const y = now.getFullYear();
-    const m = String(now.getMonth() + 1).padStart(2, '0');
-    const d = String(now.getDate()).padStart(2, '0');
-    return `${y}-${m}-${d}`;
-  });
+  const [monthIdx, setMonthIdx] = useState(0);
+  const currentMonthMeta = monthsList[monthIdx] || monthsList[0];
 
-  const [selectedMonth, setSelectedMonth] = useState('October 2026');
-  const [selectedDay, setSelectedDay] = useState(22); // Default to 22 (TODAY) matching user reference image
+  const [selectedDateIso, setSelectedDateIso] = useState(todayIso);
   const [selectedSlotTime, setSelectedSlotTime] = useState(null);
   const [slotConfirmedMsg, setSlotConfirmedMsg] = useState(null);
-  const [liveDbSlots, setLiveDbSlots] = useState(null);
+
+  // Live backend calendar data for active month
+  const [monthDaysMap, setMonthDaysMap] = useState({});
+  const [loadedMonthKey, setLoadedMonthKey] = useState(null);
+  const [isRefreshingCalendar, setIsRefreshingCalendar] = useState(false);
+  const [calendarError, setCalendarError] = useState(null);
+  const [availabilityVersion, setAvailabilityVersion] = useState(1);
+
+  const isLoadingCalendar = isRefreshingCalendar || loadedMonthKey !== currentMonthMeta.key;
 
   // Quick Date Checker
-  const [checkDateInput, setCheckDateInput] = useState('2026-10-25');
+  const [checkDateInput, setCheckDateInput] = useState(todayIso);
   const [isCheckingAvail, setIsCheckingAvail] = useState(false);
   const [checkStatusBanner, setCheckStatusBanner] = useState(null);
 
-  const months = ['October 2026', 'November 2026', 'December 2026'];
+  const loadMonthAvailability = useCallback(async (monthKey, { silent = false } = {}) => {
+    if (!monthKey) return;
+    if (!silent) {
+      await Promise.resolve();
+      setIsRefreshingCalendar(true);
+    }
+    setCalendarError(null);
 
-  const monthsConfig = useMemo(() => ({
-    'October 2026': {
-      year: 2026,
-      month: 9, // October (0-indexed)
-      totalDays: 31,
-      defaultDay: 22,
-      specialSlots: {
-        24: [
-          { time: '09:30 AM – 12:30 PM', label: 'Youth Motivation Address', status: 'Available for Booking', badgeType: 'available' },
-          { time: '02:00 PM – 05:00 PM', label: 'Corporate Leadership Masterclass', status: 'Booked / Reserved', badgeType: 'booked' },
-          { time: '06:30 PM – 08:30 PM', label: 'Executive Fireside Banquet', status: 'Available for Booking', badgeType: 'available' }
-        ],
-        25: [
-          { time: '09:30 AM – 12:30 PM', label: 'Morning Session Slot', status: 'Available for Booking', badgeType: 'available' },
-          { time: '02:00 PM – 05:00 PM', label: 'Afternoon Workshop Slot', status: 'Available for Booking', badgeType: 'available' },
-          { time: '06:30 PM – 08:30 PM', label: 'Evening Fireside Talk', status: 'Subject to City Schedule', badgeType: 'conditional' }
-        ],
-        28: [
-          { time: '09:30 AM – 12:30 PM', label: 'Annual Educational Summit', status: 'Available for Booking', badgeType: 'available' },
-          { time: '02:00 PM – 05:00 PM', label: 'Educator Mentorship Intensive', status: 'Available for Booking', badgeType: 'available' },
-          { time: '06:30 PM – 08:30 PM', label: 'Evening Fireside Talk', status: 'Subject to City Schedule', badgeType: 'conditional' }
-        ]
+    try {
+      const res = await fetch(`${API_BASE}/api/availability?month=${encodeURIComponent(monthKey)}`, {
+        cache: 'no-store'
+      });
+      const data = await res.json().catch(() => null);
+
+      if (!res.ok || !data || !data.success || data.lookupFailed) {
+        setMonthDaysMap({});
+        setCalendarError({
+          type: 'error',
+          message: data?.error || 'Live availability check failed. Dates are temporarily unverified — please retry.'
+        });
+        return;
       }
-    },
-    'November 2026': {
-      year: 2026,
-      month: 10, // November
-      totalDays: 30,
-      defaultDay: 14,
-      specialSlots: {
-        14: [
-          { time: '09:30 AM – 12:30 PM', label: 'Youth Motivation & Career Summit', status: 'Available for Booking', badgeType: 'available' },
-          { time: '02:00 PM – 05:00 PM', label: 'Leadership Faculty Workshop', status: 'Available for Booking', badgeType: 'available' },
-          { time: '06:30 PM – 08:30 PM', label: 'Evening Fireside Talk', status: 'Available for Booking', badgeType: 'available' }
-        ],
-        20: [
-          { time: '09:30 AM – 12:30 PM', label: 'Corporate Vision Address', status: 'Available for Booking', badgeType: 'available' },
-          { time: '02:00 PM – 05:00 PM', label: 'Team Resilience Workshop', status: 'Subject to City Schedule', badgeType: 'conditional' },
-          { time: '06:30 PM – 08:30 PM', label: 'Gala Dinner Address', status: 'Available for Booking', badgeType: 'available' }
-        ]
+
+      if (!data.dbConnected || !data.availabilityVerified) {
+        setMonthDaysMap({});
+        setCalendarError({
+          type: 'unconfigured',
+          message: data.message || 'Live availability database is not verified yet.'
+        });
+        return;
       }
-    },
-    'December 2026': {
-      year: 2026,
-      month: 11, // December
-      totalDays: 31,
-      defaultDay: 12,
-      specialSlots: {
-        12: [
-          { time: '09:30 AM – 12:30 PM', label: 'Global Education Forum Address', status: 'Available for Booking', badgeType: 'available' },
-          { time: '02:00 PM – 05:00 PM', label: 'High Performance Leadership', status: 'Available for Booking', badgeType: 'available' },
-          { time: '06:30 PM – 08:30 PM', label: 'Annual Concluding Address', status: 'Subject to City Schedule', badgeType: 'conditional' }
-        ]
+
+      setMonthDaysMap(data.days || {});
+      if (data.availabilityVersion) {
+        setAvailabilityVersion(data.availabilityVersion);
       }
+      setCalendarError(null);
+    } catch {
+      setMonthDaysMap({});
+      setCalendarError({
+        type: 'error',
+        message: 'Could not reach the availability server. Live statuses are hidden rather than marked unavailable.'
+      });
+    } finally {
+      setLoadedMonthKey(monthKey);
+      setIsRefreshingCalendar(false);
     }
-  }), []);
+  }, []);
 
-  const currentCfg = monthsConfig[selectedMonth] || monthsConfig['October 2026'];
-  const currentMonthIndex = months.indexOf(selectedMonth);
+  // Fetch active month whenever month changes
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      if (!cancelled) {
+        await loadMonthAvailability(currentMonthMeta.key, { silent: true });
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [currentMonthMeta.key, loadMonthAvailability]);
 
-  // Calculate 7-day grid leading blanks (Mon=0, Sun=6)
-  const firstDayOfWeek = (new Date(currentCfg.year, currentCfg.month, 1).getDay() + 6) % 7;
-  const blankCells = Array.from({ length: firstDayOfWeek });
-  const daysInMonth = Array.from({ length: currentCfg.totalDays }, (_, i) => i + 1);
+  // Real-time synchronization via SSE stream + window custom event
+  useEffect(() => {
+    const refreshCurrentMonth = () => {
+      loadMonthAvailability(currentMonthMeta.key, { silent: true });
+    };
 
-  // Check if a specific date is past, today, or future
-  const getDateStatus = (day) => {
-    const target = new Date(currentCfg.year, currentCfg.month, day);
-    if (target < todayStart) {
-      return 'past';
+    window.addEventListener('mvr-availability-updated', refreshCurrentMonth);
+
+    let evtSource = null;
+    try {
+      if (typeof window !== 'undefined' && typeof window.EventSource === 'function') {
+        evtSource = new window.EventSource(`${API_BASE}/api/availability/stream`);
+        evtSource.addEventListener('availability-updated', () => {
+          refreshCurrentMonth();
+        });
+      }
+    } catch {
+      // Fall back cleanly if SSE cannot connect in this environment
     }
-    if (target.getTime() === todayStart.getTime()) {
-      return 'today';
-    }
-    return 'future';
-  };
 
-  // Status for dot indicator matching user reference image legend
-  const getDayDotStatus = (day) => {
-    const target = new Date(currentCfg.year, currentCfg.month, day);
-    if (target < todayStart) {
-      return null;
-    }
-    const slots = currentCfg.specialSlots?.[day];
-    if (!slots || slots.length === 0) return null;
-    if (slots.some((s) => s.badgeType === 'available')) return 'available';
-    if (slots.some((s) => s.badgeType === 'conditional')) return 'tentative';
-    if (slots.every((s) => s.badgeType === 'booked')) return 'blocked';
-    return null;
-  };
+    return () => {
+      window.removeEventListener('mvr-availability-updated', refreshCurrentMonth);
+      if (evtSource) {
+        evtSource.close();
+      }
+    };
+  }, [currentMonthMeta.key, loadMonthAvailability]);
+
+  // Ensure selectedDateIso derives active bookability cleanly without extra render effects
+  const selectedDaySummary = monthDaysMap[selectedDateIso] || null;
+  const effectiveSelectedSlotTime = selectedDaySummary?.bookable ? selectedSlotTime : null;
+  const effectiveSlotConfirmedMsg = selectedDaySummary?.bookable ? slotConfirmedMsg : null;
 
   const handlePrevMonth = () => {
-    if (currentMonthIndex > 0) {
-      const prev = months[currentMonthIndex - 1];
-      setSelectedMonth(prev);
-      const cfg = monthsConfig[prev];
-      setSelectedDay(cfg.defaultDay);
+    if (monthIdx > 0) {
+      const nextMeta = monthsList[monthIdx - 1];
+      setMonthIdx(monthIdx - 1);
+      const nextIso = nextMeta.key === todayIso.slice(0, 7) ? todayIso : `${nextMeta.key}-01`;
+      setSelectedDateIso(nextIso);
+      setCheckDateInput(nextIso);
       setSelectedSlotTime(null);
       setSlotConfirmedMsg(null);
-      setLiveDbSlots(null);
-      setCheckStatusBanner(null);
     }
   };
 
   const handleNextMonth = () => {
-    if (currentMonthIndex < months.length - 1) {
-      const next = months[currentMonthIndex + 1];
-      setSelectedMonth(next);
-      const cfg = monthsConfig[next];
-      setSelectedDay(cfg.defaultDay);
+    if (monthIdx < monthsList.length - 1) {
+      const nextMeta = monthsList[monthIdx + 1];
+      setMonthIdx(monthIdx + 1);
+      const nextIso = `${nextMeta.key}-01`;
+      setSelectedDateIso(nextIso);
+      setCheckDateInput(nextIso);
       setSelectedSlotTime(null);
       setSlotConfirmedMsg(null);
-      setLiveDbSlots(null);
-      setCheckStatusBanner(null);
     }
   };
 
-  // Get active slots for the selected date
-  const getActiveDaySlots = () => {
-    if (liveDbSlots && liveDbSlots.length > 0) {
-      return liveDbSlots;
-    }
-    if (currentCfg.specialSlots && currentCfg.specialSlots[selectedDay]) {
-      return currentCfg.specialSlots[selectedDay];
-    }
-    return null; // Return null if no dates published yet
-  };
-
-  const activeSlots = getActiveDaySlots();
-  const hasPublishedSlots = activeSlots && activeSlots.length > 0;
-
-  // Fetch optional live availability from backend when date changes
-  useEffect(() => {
-    let active = true;
-    const fetchDbAvailability = async () => {
-      const formattedDate = `${currentCfg.year}-${String(currentCfg.month + 1).padStart(2, '0')}-${String(selectedDay).padStart(2, '0')}`;
-      try {
-        const res = await fetch(`http://localhost:5000/api/availability?date=${formattedDate}`);
-        if (res.ok) {
-          const data = await res.json();
-          if (active && data.slots && data.slots.length > 0) {
-            setLiveDbSlots(data.slots);
-          }
-        }
-      } catch {
-        // Fall back gracefully
-      }
-    };
-    fetchDbAvailability();
-    return () => { active = false; };
-  }, [selectedMonth, selectedDay, currentCfg.year, currentCfg.month]);
-
-  // Handle selecting a slot & dispatching to booking section
+  // Allow booking ONLY for genuine available slots
   const handleSelectSlot = (slot) => {
-    if (slot.badgeType === 'booked') return;
+    if (!selectedDaySummary?.bookable) return;
+    if (String(slot?.status || '').toLowerCase() !== 'available') return;
 
-    setSelectedSlotTime(slot.time);
-    const formattedDate = `${currentCfg.year}-${String(currentCfg.month + 1).padStart(2, '0')}-${String(selectedDay).padStart(2, '0')}`;
-    const fullSlotDesc = `${slot.label} (${slot.time})`;
-
-    setSlotConfirmedMsg(`Locked in: ${slot.label} on ${selectedMonth.split(' ')[0]} ${selectedDay}, ${currentCfg.year}.`);
+    const chosenSlotValue = getSlotSelectionValue(slot);
+    setSelectedSlotTime(slot.slot_time || chosenSlotValue);
+    setSlotConfirmedMsg(`Locked in: ${getReadableSlotTitle(slot)} on ${selectedDateIso}.`);
 
     window.dispatchEvent(new CustomEvent('selectBookingSlot', {
       detail: {
-        date: formattedDate,
-        slot: fullSlotDesc,
-        label: slot.label,
-        time: slot.time
+        date: selectedDateIso,
+        slot: chosenSlotValue,
+        slotTime: slot.slot_time,
+        label: slot.label || chosenSlotValue,
+        availabilityVersion
       }
     }));
 
@@ -206,29 +217,14 @@ export const AvailabilitySection = () => {
     }
   };
 
-  // Handle Inquiring for a date without published slots
-  const handleInquireForDate = () => {
-    const formattedDate = `${currentCfg.year}-${String(currentCfg.month + 1).padStart(2, '0')}-${String(selectedDay).padStart(2, '0')}`;
-    window.dispatchEvent(new CustomEvent('selectBookingSlot', {
-      detail: {
-        date: formattedDate,
-        slot: `Custom Speaking Inquiry (${selectedMonth.split(' ')[0]} ${selectedDay}, ${currentCfg.year})`
-      }
-    }));
-    const bookingEl = document.getElementById('booking');
-    if (bookingEl) {
-      bookingEl.scrollIntoView({ behavior: 'smooth' });
-    }
-  };
-
-  // Interactive Availability Checker
+  // Quick Date Availability Checker (strictly live backend, no fake fallback)
   const handleCheckAvailability = async (targetDateStr) => {
     const dateToVerify = (targetDateStr || checkDateInput || '').trim();
 
-    if (!dateToVerify) {
+    if (!dateToVerify || !/^\d{4}-\d{2}-\d{2}$/.test(dateToVerify)) {
       setCheckStatusBanner({
         type: 'error',
-        message: 'Please choose a target date to verify.'
+        message: 'Please choose a valid target date to check.'
       });
       return;
     }
@@ -236,7 +232,7 @@ export const AvailabilitySection = () => {
     if (dateToVerify < todayIso) {
       setCheckStatusBanner({
         type: 'error',
-        message: `Date is in the past. Only dates on or after ${todayIso} are eligible.`
+        message: `Date ${dateToVerify} is in the past. Only dates on or after ${todayIso} can be booked.`
       });
       return;
     }
@@ -244,61 +240,88 @@ export const AvailabilitySection = () => {
     setIsCheckingAvail(true);
     setCheckStatusBanner(null);
 
-    const [y, m, d] = dateToVerify.split('-').map(Number);
-    const dateObj = new Date(y, m - 1, d);
-    const monthKey = dateObj.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-
-    if (months.includes(monthKey)) {
-      setSelectedMonth(monthKey);
-      setSelectedDay(d);
+    const targetMonthKey = dateToVerify.slice(0, 7);
+    const matchingMonthIndex = monthsList.findIndex((m) => m.key === targetMonthKey);
+    if (matchingMonthIndex >= 0) {
+      setMonthIdx(matchingMonthIndex);
     }
+    setSelectedDateIso(dateToVerify);
+    setSelectedSlotTime(null);
+    setSlotConfirmedMsg(null);
 
     try {
-      const res = await fetch(`http://localhost:5000/api/availability?date=${dateToVerify}`);
-      if (res.ok) {
-        const data = await res.json();
-        if (data.slots && data.slots.length > 0) {
-          setLiveDbSlots(data.slots);
-          setCheckStatusBanner({
-            type: 'success',
-            message: `✓ Availability Verified: ${data.slots.length} speaking slots open on ${dateToVerify}.`
-          });
-          return;
-        }
+      const res = await fetch(`${API_BASE}/api/availability?date=${encodeURIComponent(dateToVerify)}`, {
+        cache: 'no-store'
+      });
+      const data = await res.json().catch(() => null);
+
+      if (!res.ok || !data || !data.success || data.lookupFailed) {
+        setCheckStatusBanner({
+          type: 'error',
+          message: data?.error || 'Availability check failed. Unable to determine status for this date.'
+        });
+        return;
       }
 
-      // Check client config
-      const cfg = monthsConfig[monthKey];
-      if (cfg?.specialSlots && cfg.specialSlots[d]) {
+      if (!data.dbConnected || !data.availabilityVerified) {
+        setCheckStatusBanner({
+          type: 'error',
+          message: data.message || 'Live database is not connected; availability cannot be verified.'
+        });
+        return;
+      }
+
+      const daySum = data.daySummary;
+      if (daySum?.calendarColor === 'green') {
+        const count = daySum.availableSlots?.length || 0;
         setCheckStatusBanner({
           type: 'success',
-          message: `✓ Availability Verified: ${cfg.specialSlots[d].length} speaking windows open on ${dateToVerify}.`
+          message: `Green — Available: ${count} slot${count === 1 ? '' : 's'} open on ${dateToVerify}.`
+        });
+      } else if (daySum?.calendarColor === 'red') {
+        setCheckStatusBanner({
+          type: 'booked',
+          message: `Red — Fully Booked: All slots on ${dateToVerify} are already reserved.`
         });
       } else {
         setCheckStatusBanner({
-          type: 'info',
-          message: `No dates published yet for ${dateToVerify}. You can submit an inquiry below.`
+          type: 'unavailable',
+          message: `Yellow — Unavailable: ${daySum?.statusReason || `${dateToVerify} is closed or blocked.`}`
         });
       }
     } catch {
       setCheckStatusBanner({
-        type: 'success',
-        message: `✓ Date active on calendar tour schedule.`
+        type: 'error',
+        message: 'Network error while verifying live date availability. Please try again.'
       });
     } finally {
       setIsCheckingAvail(false);
     }
   };
 
+  const blankCells = Array.from({ length: currentMonthMeta.firstWeekday });
+  const daysInMonth = Array.from({ length: currentMonthMeta.daysInMonth }, (_, i) => i + 1);
+
+  const selectedDayDisplayTitle = useMemo(() => {
+    if (!selectedDateIso || !/^\d{4}-\d{2}-\d{2}$/.test(selectedDateIso)) return '';
+    const [y, m, d] = selectedDateIso.split('-').map((n) => parseInt(n, 10));
+    return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-US', {
+      month: 'long',
+      day: 'numeric',
+      year: 'numeric',
+      timeZone: 'UTC'
+    });
+  }, [selectedDateIso]);
+
   return (
     <section id="availability" className="availability-section mvr-sage-theme">
       <div className="container">
         {/* Section Header */}
         <div className="section-header cal-sage-header">
-          <span className="section-tag section-tag-sage">Speaking Calendar</span>
-          <h2 className="section-title title-sage-contrast">Check Speaking Availability</h2>
+          <span className="section-tag section-tag-sage">Calendar</span>
+          <h2 className="section-title title-sage-contrast">Check Availability</h2>
           <p className="section-subtitle subtitle-sage-contrast">
-            View open speaking slots and workshop windows across India and international tours before reserving your date.
+            Live backend booking schedule with Green (Available), Yellow (Unavailable), and Red (Booked) indicators.
           </p>
         </div>
 
@@ -338,43 +361,46 @@ export const AvailabilitySection = () => {
           </form>
 
           {checkStatusBanner && (
-            <div className={`cal-check-toast ${checkStatusBanner.type}`}>
-              {checkStatusBanner.type === 'error' ? <IconAlertCircle size={16} /> : <IconCheck size={16} />}
+            <div className={`cal-check-toast ${checkStatusBanner.type}`} role="status">
+              {checkStatusBanner.type === 'success' ? <IconCheck size={16} /> : <IconAlertCircle size={16} />}
               <span>{checkStatusBanner.message}</span>
             </div>
           )}
         </div>
 
-        {/* Two-Card Grid Matching User Reference Image */}
+        {/* Two-Card Live Calendar Stage */}
         <div className="mvr-calendar-stage-grid">
           {/* 1. Left Card: Calendar Month Grid */}
           <div className="cal-month-card">
-            {/* Header: < October 2026 > */}
             <div className="cal-card-header">
               <button
                 type="button"
                 className="cal-nav-arrow-btn"
                 onClick={handlePrevMonth}
-                disabled={currentMonthIndex === 0}
+                disabled={monthIdx === 0}
                 aria-label="Previous Month"
               >
                 &lsaquo;
               </button>
 
-              <h3 className="cal-header-month-title">{selectedMonth}</h3>
+              <div className="cal-header-title-wrap">
+                <h3 className="cal-header-month-title">{currentMonthMeta.label}</h3>
+                {isLoadingCalendar && (
+                  <span className="cal-live-sync-pill" role="status">Loading live status...</span>
+                )}
+              </div>
 
               <button
                 type="button"
                 className="cal-nav-arrow-btn"
                 onClick={handleNextMonth}
-                disabled={currentMonthIndex === months.length - 1}
+                disabled={monthIdx === monthsList.length - 1}
                 aria-label="Next Month"
               >
                 &rsaquo;
               </button>
             </div>
 
-            {/* Weekdays Row: Mon Tue Wed Thu Fri Sat Sun */}
             <div className="cal-weekdays-row">
               <span>Mon</span>
               <span>Tue</span>
@@ -385,130 +411,186 @@ export const AvailabilitySection = () => {
               <span>Sun</span>
             </div>
 
-            {/* 7-Column Days Grid */}
             <div className="cal-days-grid">
-              {/* Blank Cells for leading offset */}
               {blankCells.map((_, i) => (
                 <div key={`blank-${i}`} className="cal-day-cell cal-day-empty" aria-hidden="true" />
               ))}
 
-              {/* Month Days */}
               {daysInMonth.map((day) => {
-                const status = getDateStatus(day);
-                const isPast = status === 'past';
-                const isToday = status === 'today';
-                const isSelected = selectedDay === day;
-                const dotStatus = getDayDotStatus(day);
+                const dayIso = `${currentMonthMeta.key}-${String(day).padStart(2, '0')}`;
+                const isPast = dayIso < todayIso;
+                const isToday = dayIso === todayIso;
+                const isSelected = selectedDateIso === dayIso;
+                const daySummary = !calendarError && !isLoadingCalendar ? monthDaysMap[dayIso] : null;
+
+                let colorClass = 'day-status-unverified';
+                let accessibleState = isPast ? 'Past' : isLoadingCalendar ? 'Loading' : 'Status unavailable';
+                let shortTextTag = '';
+
+                if (isPast) {
+                  colorClass = 'day-past';
+                  accessibleState = 'Past date';
+                } else if (daySummary) {
+                  if (daySummary.calendarColor === 'green') {
+                    colorClass = 'day-status-green';
+                    const openCount = daySummary.availableSlots?.length || 0;
+                    accessibleState = `Green Available (${openCount} open slot${openCount === 1 ? '' : 's'})`;
+                    shortTextTag = `${openCount} open`;
+                  } else if (daySummary.calendarColor === 'red') {
+                    colorClass = 'day-status-red';
+                    accessibleState = 'Red Booked (Fully booked)';
+                    shortTextTag = 'Booked';
+                  } else {
+                    colorClass = 'day-status-yellow';
+                    accessibleState = `Yellow Unavailable (${daySummary.statusReason || 'Closed or blocked'})`;
+                    shortTextTag = 'Closed';
+                  }
+                }
 
                 return (
                   <button
-                    key={day}
+                    key={dayIso}
                     type="button"
                     disabled={isPast}
-                    className={`cal-day-cell ${isPast ? 'day-past' : ''} ${isToday ? 'day-today' : ''} ${isSelected && !isToday ? 'day-selected' : ''}`}
+                    className={`cal-day-cell ${colorClass} ${isToday ? 'day-today' : ''} ${isSelected && !isToday ? 'day-selected' : ''}`}
                     onClick={() => {
                       if (isPast) return;
-                      setSelectedDay(day);
+                      setSelectedDateIso(dayIso);
                       setSelectedSlotTime(null);
                       setSlotConfirmedMsg(null);
-                      const formatted = `${currentCfg.year}-${String(currentCfg.month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-                      setCheckDateInput(formatted);
+                      setCheckDateInput(dayIso);
                     }}
-                    title={
-                      isPast
-                        ? `Day ${day} has passed (locked)`
-                        : isToday
-                        ? `Today — October ${day}, 2026`
-                        : `October ${day}, 2026`
-                    }
-                    aria-label={`${selectedMonth} ${day} ${isPast ? '(Past date)' : isToday ? '(Today)' : ''}`}
+                    title={`${dayIso} — ${accessibleState}`}
+                    aria-label={`${dayIso} — ${accessibleState}${isToday ? ' (Today)' : ''}`}
+                    aria-pressed={isSelected}
                   >
                     {isToday && <span className="cal-today-tag">TODAY</span>}
                     <span className="cal-day-number">{day}</span>
-                    {dotStatus && !isPast && (
-                      <span className={`cal-day-dot dot-${dotStatus}`} aria-hidden="true"></span>
+                    {!isPast && daySummary && (
+                      <span className={`cal-status-chip chip-${daySummary.calendarColor}`}>
+                        <span className={`cal-day-dot dot-${daySummary.calendarColor}`} aria-hidden="true" />
+                        <span className="cal-chip-text">{shortTextTag}</span>
+                      </span>
                     )}
                   </button>
                 );
               })}
             </div>
 
-            {/* Legend at Bottom of Calendar Card */}
-            <div className="cal-legend-bar">
+            {/* Required Accessible Color Legend */}
+            <div className="cal-legend-bar" aria-label="Calendar Status Legend">
               <div className="legend-item">
-                <span className="legend-dot dot-available"></span>
-                <span className="legend-text">Available</span>
+                <span className="legend-dot dot-green" aria-hidden="true"></span>
+                <span className="legend-text">Green = Available</span>
               </div>
               <div className="legend-item">
-                <span className="legend-dot dot-tentative"></span>
-                <span className="legend-text">Tentative</span>
+                <span className="legend-dot dot-yellow" aria-hidden="true"></span>
+                <span className="legend-text">Yellow = Unavailable</span>
               </div>
               <div className="legend-item">
-                <span className="legend-dot dot-blocked"></span>
-                <span className="legend-text">Blocked</span>
+                <span className="legend-dot dot-red" aria-hidden="true"></span>
+                <span className="legend-text">Red = Booked</span>
               </div>
               <div className="legend-item">
-                <span className="legend-dot dot-passed"></span>
-                <span className="legend-text">Passed</span>
+                <span className="legend-dot dot-passed" aria-hidden="true"></span>
+                <span className="legend-text">Past</span>
               </div>
             </div>
           </div>
 
-          {/* 2. Right Card: Details & Slots Display */}
+          {/* 2. Right Card: Loading / Error / Green / Yellow / Red Details */}
           <div className="cal-details-card">
-            {hasPublishedSlots ? (
+            {isLoadingCalendar ? (
+              <div className="cal-status-state-box cal-loading-state" role="status" aria-live="polite">
+                <h3 className="cal-no-dates-heading">Checking live availability...</h3>
+                <p className="cal-no-dates-desc">
+                  Fetching verified slot records for {currentMonthMeta.label} from the booking schedule.
+                </p>
+              </div>
+            ) : calendarError ? (
+              <div className="cal-status-state-box cal-error-state" role="alert">
+                <IconAlertCircle size={32} className="cal-state-error-icon" />
+                <h3 className="cal-no-dates-heading">Live Availability Check Failed</h3>
+                <p className="cal-no-dates-desc">{calendarError.message}</p>
+                <button
+                  type="button"
+                  className="btn-inquire-empty-date"
+                  onClick={() => loadMonthAvailability(currentMonthMeta.key)}
+                >
+                  Retry Availability Check
+                </button>
+              </div>
+            ) : selectedDateIso < todayIso ? (
+              <div className="cal-no-dates-dashed-box">
+                <span className="cal-color-status-badge badge-past">Past Date</span>
+                <h3 className="cal-no-dates-heading">{selectedDayDisplayTitle}</h3>
+                <p className="cal-no-dates-desc">This date has already passed and cannot be booked.</p>
+              </div>
+            ) : selectedDaySummary?.calendarColor === 'green' ? (
               <div className="cal-published-slots-view">
                 <div className="slots-view-header">
                   <div>
-                    <span className="slots-eyebrow">Confirmed Tour Windows</span>
-                    <h4 className="slots-date-title">
-                      {selectedMonth.split(' ')[0]} {selectedDay}, {currentCfg.year}
-                    </h4>
+                    <span className="cal-color-status-badge badge-green">Green &bull; Available</span>
+                    <h4 className="slots-date-title">{selectedDayDisplayTitle}</h4>
+                    {selectedDaySummary.bookedCount > 0 && (
+                      <p className="slots-partial-note">
+                        Partially booked &mdash; {selectedDaySummary.availableSlots.length} open slot
+                        {selectedDaySummary.availableSlots.length === 1 ? '' : 's'} remaining ({selectedDaySummary.bookedCount} booked).
+                      </p>
+                    )}
                   </div>
                   <span className="slots-count-badge">
                     <IconCheck size={14} />
-                    <span>{activeSlots.length} Slots Open</span>
+                    <span>
+                      {selectedDaySummary.availableSlots.length}{' '}
+                      {selectedDaySummary.availableSlots.length === 1 ? 'Slot Open' : 'Slots Open'}
+                    </span>
                   </span>
                 </div>
 
-                {slotConfirmedMsg && (
+                {effectiveSlotConfirmedMsg && (
                   <div className="slot-lockin-alert">
                     <IconCheck size={15} />
-                    <span>{slotConfirmedMsg}</span>
+                    <span>{effectiveSlotConfirmedMsg}</span>
                   </div>
                 )}
 
                 <div className="slots-cards-list">
-                  {activeSlots.map((slot, idx) => {
-                    const isSelectedSlot = selectedSlotTime === slot.time;
-                    const isBooked = slot.badgeType === 'booked';
+                  {(selectedDaySummary.slots || []).map((slot, idx) => {
+                    const isOpen = String(slot.status).toLowerCase() === 'available';
+                    const isBooked = String(slot.status).toLowerCase() === 'booked';
+                    const isSelectedSlot = isOpen && effectiveSelectedSlotTime === slot.slot_time;
+
                     return (
                       <div
-                        key={idx}
-                        className={`slot-display-item ${isSelectedSlot ? 'slot-active' : ''} ${isBooked ? 'slot-booked' : ''}`}
+                        key={slot.id ?? `${slot.slot_time}-${idx}`}
+                        className={`slot-display-item ${isSelectedSlot ? 'slot-active' : ''} ${!isOpen ? 'slot-booked' : ''}`}
+                        onClick={() => isOpen && handleSelectSlot(slot)}
+                        style={{ cursor: isOpen ? 'pointer' : 'default' }}
                       >
                         <div className="slot-meta">
-                          <div className="slot-time-row">
-                            <IconClock size={15} />
-                            <span>{slot.time}</span>
-                          </div>
-                          <div className="slot-title">{slot.label}</div>
+                          <div className="slot-name-heading">{getReadableSlotTitle(slot, idx)}</div>
                         </div>
 
                         <div className="slot-action-col">
-                          <span className={`slot-status-pill pill-${slot.badgeType || 'available'}`}>
-                            {slot.status}
+                          <span className={`slot-status-pill ${isOpen ? 'pill-available' : isBooked ? 'pill-booked' : 'pill-unavailable'}`}>
+                            {isOpen ? 'Available' : isBooked ? 'Booked' : 'Unavailable'}
                           </span>
-                          {!isBooked ? (
+                          {isOpen ? (
                             <button
                               type="button"
                               className="btn-book-slot-mini"
-                              onClick={() => handleSelectSlot(slot)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleSelectSlot(slot);
+                              }}
                             >
                               Select Slot &rarr;
                             </button>
                           ) : (
-                            <span className="booked-closed-text">Reserved</span>
+                            <span className="booked-closed-text">
+                              {isBooked ? 'Already Booked' : 'Unavailable'}
+                            </span>
                           )}
                         </div>
                       </div>
@@ -522,20 +604,41 @@ export const AvailabilitySection = () => {
                   </a>
                 </div>
               </div>
-            ) : (
-              /* Exact Dashed Box Matching User Reference Image */
-              <div className="cal-no-dates-dashed-box">
-                <h3 className="cal-no-dates-heading">No dates published yet</h3>
+            ) : selectedDaySummary?.calendarColor === 'red' ? (
+              <div className="cal-status-state-box cal-red-booked-box">
+                <span className="cal-color-status-badge badge-red">Red &bull; Booked</span>
+                <h3 className="cal-no-dates-heading">{selectedDayDisplayTitle} — Fully Booked</h3>
                 <p className="cal-no-dates-desc">
-                  The MVR team will add available dates here. Please check back soon.
+                  {selectedDaySummary.statusReason || 'All published speaking slots on this date are booked. Booking is not permitted on this date.'}
                 </p>
-                <button
-                  type="button"
-                  className="btn-inquire-empty-date"
-                  onClick={handleInquireForDate}
-                >
-                  Inquire for {selectedMonth.split(' ')[0]} {selectedDay} &darr;
-                </button>
+                {selectedDaySummary.slots?.length > 0 && (
+                  <div className="slots-cards-list readonly-slots-list">
+                    {selectedDaySummary.slots.map((slot, idx) => (
+                      <div key={slot.id ?? idx} className="slot-display-item slot-booked">
+                        <div className="slot-meta">
+                          <div className="slot-name-heading">{getReadableSlotTitle(slot, idx)}</div>
+                        </div>
+                        <div className="slot-action-col">
+                          <span className="slot-status-pill pill-booked">Booked</span>
+                          <span className="booked-closed-text">Reserved</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="cal-status-state-box cal-yellow-unavailable-box">
+                <span className="cal-color-status-badge badge-yellow">Yellow &bull; Unavailable</span>
+                <h3 className="cal-no-dates-heading">{selectedDayDisplayTitle} — Not Open for Booking</h3>
+                <p className="cal-no-dates-desc">
+                  {selectedDaySummary?.statusReason || 'This date is closed, manually blocked, or has no open speaking slots published.'}
+                </p>
+                {selectedDaySummary?.bookedCount > 0 && (
+                  <p className="slots-partial-note">
+                    Note: {selectedDaySummary.bookedCount} previously confirmed session{selectedDaySummary.bookedCount === 1 ? '' : 's'} remain preserved on this date, while remaining capacity is closed.
+                  </p>
+                )}
               </div>
             )}
           </div>

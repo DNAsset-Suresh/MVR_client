@@ -79,54 +79,120 @@ const INITIAL_BOOKS = [
   },
   {
     id: 'inspire-empower-transform',
-    title: 'Inspire, Empower, Transform: The MVR Creed',
-    title_tamil: 'எழுச்சி, அதிகாரம், மாற்றம்: வாழ்வியல் வழிகாட்டி',
-    author: 'Madurai V Ramakrishnan (MVR)',
+    title: 'ஒரு நிமிடக் கதை — பாகம் 1 (Oru Nimidak Kathai - Part 1)',
+    title_tamil: 'ஒரு நிமிடக் கதை — பாகம் 1',
+    author: 'தமிழ் இளவல் மதுரை இராமகிருஷ்ணன் (MVR)',
     category: 'Personal Transformation',
-    price: 399,
-    mrp: 499,
-    stock_quantity: 35,
-    description: 'An actionable daily handbook packed with MVR’s signature philosophies, 100 transformative daily reflections, and self-assessment worksheets to elevate personal, spiritual, and professional life.',
-    full_synopsis: 'A companion for morning reflections and evening introspection. Built around MVR’s trinity: Inspire (wake up your slumbering dreams), Empower (equip your mind with actionable tools), and Transform (sustain long-term character evolution).',
-    format: 'Flexi-bound Guided Journal Edition',
-    pages: 220,
-    language: 'Tamil & English Bilingual',
+    price: 250,
+    mrp: 300,
+    stock_quantity: 40,
+    description: 'வாழ்க்கைக்கு தேவையான 100 தன்னம்பிக்கை கதைகள். இந்த புத்தகம் உங்கள் வாழ்க்கையை மாற்ற உதவும், வாழ்க்கையில் முன்னேறுவதற்கு பயன்படும். முல்லை பதிப்பகம் வெளியீடு.',
+    full_synopsis: 'வாழ்க்கைக்கு தேவையான 100 தன்னம்பிக்கை கதைகள் (பாகம் 1). தமிழ் இளவல் மதுரை இராமகிருஷ்ணன் அவர்களின் எழுத்தில் முல்லை பதிப்பகம் வெளியீடு. இந்நூல் மனித மனத்திற்கு புதிய நம்பிக்கையையும் தைரியத்தையும் பாய்ச்சுகிறது. 250 Including Delivery.',
+    format: 'Paperback Edition (100 கதைகள்)',
+    pages: 120,
+    language: 'Tamil',
     badge: 'Signature Edition',
-    isbn: '978-81-954001-4-5'
+    isbn: '978-81-954001-4-5',
+    cover_image: '/book-oru-nimidakkathai-part1.jpg',
+    order_contact: '9751815145'
   },
   {
     id: 'resilience-in-the-storm',
-    title: 'Resilience in the Storm: Overcoming Adversity',
-    title_tamil: 'புயலிலும் நிலைக்கும் தன்னம்பிக்கை',
-    author: 'Madurai V Ramakrishnan (MVR)',
+    title: 'ஒரு நிமிடக் கதை — பாகம் 2 (Oru Nimidak Kathai - Part 2)',
+    title_tamil: 'ஒரு நிமிடக் கதை — பாகம் 2',
+    author: 'தமிழ் இளவல் மதுரை இராமகிருஷ்ணன் (MVR)',
     category: 'Personal Resilience',
-    price: 299,
-    mrp: 399,
+    price: 250,
+    mrp: 300,
     stock_quantity: 50,
-    description: 'A powerful deep-dive into navigating personal crisis, career setbacks, and emotional fatigue, drawing from inspiring real-life turnarounds mentored by MVR.',
-    full_synopsis: 'Adversity is not the end of the road; it is the foundry where character is forged. MVR shares heart-wrenching and triumphs-filled case studies from his mentorship files, teaching the 5-stage resilience loop to bounce forward stronger.',
-    format: 'Classic Paperback',
-    pages: 190,
-    language: 'Tamil & English',
+    description: 'வாழ்க்கைக்கு தேவையான 100 தன்னம்பிக்கை கதைகள். அறிவு, சிந்தனை, ஒழுக்கம், வெற்றி, வெளிச்சம் தரும் வாழ்வியல் கட்டுரைகள். முல்லை பதிப்பகம் வெளியீடு.',
+    full_synopsis: 'வாழ்க்கைக்கு தேவையான 100 தன்னம்பிக்கை கதைகள் (பாகம் 2). தமிழ் இளவல் மதுரை இராமகிருஷ்ணன் அவர்களின் எழுத்தில் முல்லை பதிப்பகம் வெளியீடு. இந்நூல் ஒவ்வொரு நாளும் புத்துணர்ச்சியையும் உத்வேகத்தையும் தருகிறது. ₹250 Including Delivery.',
+    format: 'Paperback Edition (100 கதைகள்)',
+    pages: 125,
+    language: 'Tamil',
     badge: 'Must Read',
-    isbn: '978-81-954001-5-2'
+    isbn: '978-81-954001-5-2',
+    cover_image: '/book-oru-nimidakkathai-part2.jpg',
+    order_contact: '9751815145'
   },
   {
     id: 'executive-synergy',
-    title: 'Executive Synergy: Building High-Performance Teams',
-    title_tamil: 'நிறுவன தலைமைத்துவமும் குழு ஒருங்கிணைப்பும்',
-    author: 'Madurai V Ramakrishnan (MVR)',
+    title: 'காத்திருங்கள் காதலிப்போம் (Kaathirungal Kaadhalipom)',
+    title_tamil: 'காத்திருங்கள் காதலிப்போம்',
+    author: 'தமிழ் இளவல் மதுரை இராமகிருஷ்ணன் (MVR)',
     category: 'Corporate Leadership',
-    price: 549,
-    mrp: 699,
-    stock_quantity: 25,
-    description: 'Essential reading for founders, corporate managers, and department heads on cultivating psychologically safe team cultures, eliminating silos, and driving shared accountability.',
-    full_synopsis: 'Organizations succeed when individual genius harmonizes into collective momentum. This executive guide provides enterprise leaders with step-by-step frameworks for psychological safety, feedback loops, dispute resolution, and cross-functional alignment.',
-    format: 'Executive Hardcover with Bookmark Ribbon',
-    pages: 265,
-    language: 'English',
+    price: 250,
+    mrp: 300,
+    stock_quantity: 35,
+    description: 'காதலித்தவர்கள், காதலிப்பவர்கள், காதலை கொண்டிருப்பவர்களுக்கு காவிய கதைகள். 194 பக்கங்கள் கொண்ட வாழ்வியல் படைப்பு.',
+    full_synopsis: 'காதலித்தவர்கள், காதலிப்பவர்கள், காதலை கொண்டிருப்பவர்களுக்கு காவிய கதைகள். தமிழ் இளவல் மதுரை இராமகிருஷ்ணன் அவர்களின் 194 பக்கங்கள் கொண்ட அருமையான படைப்பு. Rs 250 Including Delivery.',
+    format: 'Paperback Edition (194 Pages)',
+    pages: 194,
+    language: 'Tamil',
     badge: 'Corporate Standard',
-    isbn: '978-81-954001-6-9'
+    isbn: '978-81-954001-6-9',
+    cover_image: '/book-kaathirungal-kaadhalipom.jpg',
+    order_contact: '9751815145'
+  }
+];
+
+// Official Verified Combo Offer Bundles by Madurai V Ramakrishnan (MVR)
+const INITIAL_COMBOS = [
+  {
+    id: 'combo-mvr-classic-trio',
+    title: 'முப்பெரும் கிளாசிக் காம்போ (ஒரு நிமிடக்கதை + ஒரு நிமிடக் கதை பாகம் 2 + விழுமுன் எழுமின்)',
+    title_tamil: 'தன்னம்பிக்கையூட்டும் கதைகள், கவிதைகள் மற்றும் கட்டுரைகள்',
+    author: 'தமிழ் இளவல் மதுரை இராமகிருஷ்ணன் (MVR)',
+    category: 'Combo Offers',
+    price: 600,
+    mrp: 820,
+    savings: 220,
+    stock_quantity: 30,
+    popular: false,
+    description: 'தன்னம்பிக்கையூட்டும் கதைகள், கவிதைகள் மற்றும் கட்டுரைகள் அடங்கிய முப்பெரும் சிறப்பு காம்போ தொகுப்பு. 600/- Including Delivery.',
+    full_synopsis: 'ஒரு நிமிடக்கதை (Classic Edition), ஒரு நிமிடக் கதை பாகம் 2 மற்றும் 180 பக்கங்கள் கொண்ட விழுமுன் எழுமின் ஆகிய 3 தன்னம்பிக்கை நூல்களின் பிரத்யேக காம்போ தொகுப்பு. ₹600 Only Including Delivery across India.',
+    format: '3 Bestselling Books Set (412 Pages)',
+    pages: 412,
+    language: 'Tamil',
+    badge: 'Classic Edition Combo',
+    cover_image: '/combo-offer-classic-trio.jpg',
+    poster_image: '/combo-offer-classic-trio.jpg',
+    book_covers: ['/combo-offer-classic-trio.jpg'],
+    items_included: [
+      'ஒரு நிமிடக்கதை (Classic Edition - 100 கதைகள்)',
+      'ஒரு நிமிடக் கதை — பாகம் 2 (100 கதைகள்)',
+      'விழுமுன் எழுமின் (180 பக்கங்கள் வாழ்வியல் வழிகாட்டி)'
+    ],
+    delivery: '600/- Including Delivery Across India',
+    order_contact: '9751815145'
+  },
+  {
+    id: 'combo-mvr-signature-trio',
+    title: 'முப்பெரும் சாதனை தொகுப்பு (ஒரு நிமிடக் கதை பாகம் 1 & 2 + விழுமுன் எழுமின்)',
+    title_tamil: 'தன்னம்பிக்கையூட்டும் கதைகள், கவிதைகள் மற்றும் கட்டுரைகள்',
+    author: 'தமிழ் இளவல் மதுரை இராமகிருஷ்ணன் (MVR)',
+    category: 'Combo Offers',
+    price: 600,
+    mrp: 820,
+    savings: 220,
+    stock_quantity: 35,
+    popular: true,
+    description: 'தன்னம்பிக்கையூட்டும் கதைகள், கவிதைகள் மற்றும் கட்டுரைகள் அடங்கிய முப்பெரும் சிறப்பு காம்போ தொகுப்பு. 600/- Including Delivery.',
+    full_synopsis: 'ஒரு நிமிடக் கதை பாகம் 1, ஒரு நிமிடக் கதை பாகம் 2 மற்றும் 180 பக்கங்கள் கொண்ட விழுமுன் எழுமின் ஆகிய 3 தன்னம்பிக்கை நூல்களின் அதிகாரப்பூர்வ காம்போ தொகுப்பு. ₹600 Only Including Delivery across India.',
+    format: '3 Bestselling Books Set (412 Pages)',
+    pages: 412,
+    language: 'Tamil',
+    badge: 'Signature Edition Combo',
+    cover_image: '/combo-offer-poster.jpg',
+    poster_image: '/combo-offer-poster.jpg',
+    book_covers: ['/combo-offer-poster.jpg'],
+    items_included: [
+      'ஒரு நிமிடக் கதை — பாகம் 1 (100 வாழ்வியல் தன்னம்பிக்கை கதைகள்)',
+      'ஒரு நிமிடக் கதை — பாகம் 2 (100 வாழ்வியல் தன்னம்பிக்கை கதைகள்)',
+      'விழுமுன் எழுமின் (180 பக்கங்கள் வாழ்வியல் வழிகாட்டி)'
+    ],
+    delivery: '600/- Including Delivery Across India',
+    order_contact: '9751815145'
   }
 ];
 
@@ -141,6 +207,7 @@ const CATEGORIES = [
 
 export const BookstoreSection = () => {
   const [books, setBooks] = useState(INITIAL_BOOKS);
+  const [combos, setCombos] = useState(INITIAL_COMBOS);
   const [loading, setLoading] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState('All Books');
   const [searchQuery, setSearchQuery] = useState('');
@@ -176,25 +243,36 @@ export const BookstoreSection = () => {
     }
   }, [cartItems]);
 
-  // Fetch verified books from backend on mount
+  // Fetch verified books and combos from backend on mount
   useEffect(() => {
-    const fetchBooks = async () => {
+    const fetchData = async () => {
       setLoading(true);
       try {
-        const res = await fetch(`${API_BASE_URL}/api/books`);
-        if (res.ok) {
-          const data = await res.json();
+        const [booksRes, combosRes] = await Promise.allSettled([
+          fetch(`${API_BASE_URL}/api/books`),
+          fetch(`${API_BASE_URL}/api/combos`)
+        ]);
+
+        if (booksRes.status === 'fulfilled' && booksRes.value.ok) {
+          const data = await booksRes.value.json();
           if (data.success && Array.isArray(data.books) && data.books.length > 0) {
             setBooks(data.books);
           }
         }
+
+        if (combosRes.status === 'fulfilled' && combosRes.value.ok) {
+          const comboData = await combosRes.value.json();
+          if (comboData.success && Array.isArray(comboData.combos) && comboData.combos.length > 0) {
+            setCombos(comboData.combos);
+          }
+        }
       } catch (err) {
-        console.warn('Backend books catalog load deferred, using verified cache:', err.message);
+        console.warn('Backend books/combos load deferred, using verified cache:', err.message);
       } finally {
         setLoading(false);
       }
     };
-    fetchBooks();
+    fetchData();
   }, []);
 
   // Toast feedback helper
@@ -332,6 +410,201 @@ export const BookstoreSection = () => {
               <span>256-Bit SSL Secure Razorpay Checkout</span>
             </div>
           </div>
+        </div>
+
+        {/* =========================================================================
+            SPECIAL COMBO OFFERS SECTION · சிறப்பு காம்போ சலுகைகள்
+            ========================================================================= */}
+        <section className="bookstore-combos-section" aria-label="Special Combo Offers">
+          <div className="combos-header">
+            <div className="combos-eyebrow">
+              <span className="combos-eyebrow-icon">🔥</span>
+              <span>SPECIAL COMBO OFFERS · சிறப்பு காம்போ சலுகைகள்</span>
+            </div>
+            <h3 className="combos-title">
+              மதுரை V. ராமகிருஷ்ணன் அவர்களின் வாழ்வியல் நூல்கள் சிறப்பு காம்போ சலுகையில்!
+            </h3>
+          </div>
+
+          <div className="combos-grid">
+            {combos.map((combo) => {
+              const discountPercent = Math.round(((combo.mrp - combo.price) / combo.mrp) * 100);
+              const waMessage = encodeURIComponent(`வணக்கம், எனக்கு "${combo.title}" காம்போ ஆஃபர் புத்தகம் வேண்டும்.`);
+
+              return (
+                <article
+                  key={combo.id}
+                  className={`combo-card ${combo.popular ? 'combo-card-popular' : ''}`}
+                >
+                  {combo.popular && (
+                    <div className="combo-popular-ribbon">
+                      <span>⭐ MOST POPULAR · மக்கள் அதிகம் வாங்கும் தொகுப்பு</span>
+                    </div>
+                  )}
+
+                  {/* Authentic Poster Visual or Overlapping Fan/Stack Book Covers Visual */}
+                  {combo.poster_image ? (
+                    <div
+                      className="combo-poster-visual"
+                      onClick={() => {
+                        setSelectedBook(combo);
+                        setDetailsModalOpen(true);
+                      }}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`View details for ${combo.title}`}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          setSelectedBook(combo);
+                          setDetailsModalOpen(true);
+                        }
+                      }}
+                    >
+                      <div className="combo-poster-frame">
+                        <img
+                          src={combo.poster_image}
+                          alt={combo.title}
+                          className="combo-poster-img"
+                          loading="lazy"
+                        />
+                        <div className="combo-poster-sheen" aria-hidden="true" />
+                      </div>
+                      <div className="combo-view-details-hover">
+                        <span>Quick View Poster</span>
+                      </div>
+                    </div>
+                  ) : (
+                    <div
+                      className="combo-covers-stack"
+                      onClick={() => {
+                        setSelectedBook(combo);
+                        setDetailsModalOpen(true);
+                      }}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`View details for ${combo.title}`}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          setSelectedBook(combo);
+                          setDetailsModalOpen(true);
+                        }
+                      }}
+                    >
+                      <div className={`combo-covers-group covers-count-${combo.book_covers?.length || 2}`}>
+                        {combo.book_covers?.map((coverSrc, idx) => (
+                          <div
+                            key={idx}
+                            className={`combo-cover-item cover-pos-${idx + 1}`}
+                          >
+                            <img
+                              src={coverSrc}
+                              alt={`${combo.title} - Book ${idx + 1}`}
+                              className="combo-cover-img"
+                              loading="lazy"
+                            />
+                            <div className="combo-cover-sheen" aria-hidden="true" />
+                          </div>
+                        ))}
+                      </div>
+                      <div className="combo-view-details-hover">
+                        <span>Quick View Bundle</span>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Combo Content Body */}
+                  <div className="combo-body">
+                    <div className="combo-badge-row">
+                      <span className="combo-badge-pill">{combo.badge}</span>
+                    </div>
+
+                    <h4 className="combo-title" title={combo.title}>
+                      {combo.title}
+                    </h4>
+
+                    {combo.title_tamil && (
+                      <div className="combo-tamil-title">
+                        {combo.title_tamil}
+                      </div>
+                    )}
+
+                    <p className="combo-desc">
+                      {combo.description}
+                    </p>
+
+                    {/* Included Titles Checklist */}
+                    <div className="combo-included-box">
+                      <div className="combo-included-heading">
+                        <IconSparkle size={13} className="sparkle-icon" />
+                        <span>இந்த காம்போவில் அடங்கியுள்ளவை ({combo.items_included?.length || 0} நூல்கள்):</span>
+                      </div>
+                      <ul className="combo-included-items">
+                        {combo.items_included?.map((title, i) => (
+                          <li key={i} className="combo-included-item">
+                            <IconCheck size={14} className="combo-check-icon" />
+                            <span>{title}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    {/* Pricing Box */}
+                    <div className="combo-pricing-wrap">
+                      <div className="combo-pricing-left">
+                        <div className="combo-price-main">₹{combo.price}</div>
+                        <div className="combo-price-mrp">MRP ₹{combo.mrp}</div>
+                      </div>
+                      <div className="combo-savings-tag">
+                        Save ₹{combo.savings} ({discountPercent}% OFF)
+                      </div>
+                    </div>
+
+                    {/* Direct WhatsApp / Phone Order Link */}
+                    <div className="combo-direct-order-row">
+                      <a
+                        href={`https://wa.me/919751815145?text=${waMessage}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="combo-whatsapp-link"
+                        title="Order via WhatsApp"
+                      >
+                        <span>💬 Order via WhatsApp: <strong>9751815145</strong></span>
+                      </a>
+                    </div>
+
+                    {/* Action Buttons */}
+                    <div className="combo-actions">
+                      <button
+                        type="button"
+                        className="btn btn-combo-cart"
+                        onClick={() => addToCart(combo, 1)}
+                      >
+                        <IconSparkle size={15} />
+                        <span>Add Combo to Cart</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        className="btn btn-combo-buy"
+                        onClick={() => handleBuyNow(combo, 1)}
+                      >
+                        Buy Combo Now
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Divider & Individual Catalog Header */}
+        <div className="bookstore-catalog-divider">
+          <div className="catalog-divider-line" />
+          <div className="catalog-divider-badge">
+            <span>📖 INDIVIDUAL BOOKS CATALOG · தனி நூல்கள் பட்டியல்</span>
+          </div>
+          <div className="catalog-divider-line" />
         </div>
 
         {/* Filter and Search Bar */}

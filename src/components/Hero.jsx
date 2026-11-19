@@ -1,6 +1,6 @@
 import React, { lazy, Suspense, useRef } from 'react';
 import speakerImg from '../assets/speaker-mvr.jpg';
-import { usePremiumMotion } from './PremiumMotion';
+import { usePremiumMotion } from './MotionContext';
 
 const OrbitalScene = lazy(() => import('./OrbitalScene'));
 const openJarvis = () => window.dispatchEvent(new CustomEvent('mvr-open-jarvis'));
@@ -33,7 +33,6 @@ export const Hero = () => {
               Talk to Jarvis
             </button>
           </div>
-          <div className="mvr-hero-language"><span className="mvr-language-line" /> YOUR CONVERSATION. YOUR LANGUAGE.<span>தமிழ் <i>/</i> English</span></div>
           <a href="#about" className="mvr-story-link">Meet the voice behind the vision <span aria-hidden="true">↗</span></a>
         </div>
         <div className="mvr-portrait-stage" onPointerMove={tilt} onPointerLeave={resetTilt}>

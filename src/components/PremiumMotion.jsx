@@ -1,7 +1,5 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
-
-const MotionContext = createContext({ enabled: false });
-export const usePremiumMotion = () => useContext(MotionContext);
+import React, { useEffect, useState } from 'react';
+import { MotionContext } from './MotionContext';
 
 export function PremiumMotion({ children }) {
   const [reduced, setReduced] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);

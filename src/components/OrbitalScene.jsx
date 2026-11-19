@@ -32,7 +32,7 @@ export default function OrbitalScene({ enabled }) {
       sculpture.add(ring);
     };
     makeRing(2.05, 0xe2c28b, [0, 0, 0]);
-    makeRing(2.12, 0x71b9a9, [1.2, 0.35, 0.2]);
+    makeRing(2.12, 0xf5b800, [1.2, 0.35, 0.2]);
     makeRing(2.28, 0xe2c28b, [0.35, 1.05, 0]);
     const coreGeometry = new THREE.IcosahedronGeometry(0.34, 0);
     const coreMaterial = new THREE.MeshStandardMaterial({ color: 0xd9bb87, metalness: 0.75, roughness: 0.26 });
@@ -40,7 +40,7 @@ export default function OrbitalScene({ enabled }) {
     const core = new THREE.Mesh(coreGeometry, coreMaterial);
     core.position.set(1.8, 0.7, 0.2);
     sculpture.add(core);
-    scene.add(new THREE.HemisphereLight(0xffedcb, 0x173c33, 3));
+    scene.add(new THREE.HemisphereLight(0xffedcb, 0x070d1e, 3));
     const light = new THREE.DirectionalLight(0xffe5b1, 5);
     light.position.set(2, 4, 5); scene.add(light);
     const pointsGeometry = new THREE.BufferGeometry();
@@ -51,7 +51,7 @@ export default function OrbitalScene({ enabled }) {
       positions.push(Math.cos(angle) * radius, Math.sin(angle) * radius, Math.sin(index * 1.3) * 1.2);
     }
     pointsGeometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-    const pointsMaterial = new THREE.PointsMaterial({ color: 0xc6dbc9, size: 0.022, transparent: true, opacity: 0.6 });
+    const pointsMaterial = new THREE.PointsMaterial({ color: 0xffd043, size: 0.022, transparent: true, opacity: 0.65 });
     geometries.push(pointsGeometry); materials.push(pointsMaterial);
     scene.add(new THREE.Points(pointsGeometry, pointsMaterial));
 

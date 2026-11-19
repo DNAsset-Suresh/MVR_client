@@ -1,7 +1,4 @@
 import React from 'react';
-import bookVizhumunImg from '../../assets/book-vizhumun-ezhumin.jpg';
-import bookKadhaiImg from '../../assets/book-oru-nimidakkathai.jpg';
-import bookKavithaiImg from '../../assets/book-oru-nimidak-kavithai.jpg';
 
 /**
  * High-Fidelity 3D Book Cover Component.
@@ -19,14 +16,22 @@ export const BookCover = ({
   height = 290,
   coverImage
 }) => {
-  // Map real author book images by ID
+  // Map real author book images by ID (served from /public)
   const imageCoverMap = {
-    'architecture-of-mindset': bookVizhumunImg,
-    'vizhumun-ezhumin': bookVizhumunImg,
-    'igniting-the-spark': bookKadhaiImg,
-    'oru-nimidakkathai': bookKadhaiImg,
-    'art-of-transformative-speech': bookKavithaiImg,
-    'oru-nimidak-kavithai': bookKavithaiImg,
+    'architecture-of-mindset': '/book-vizhumun-ezhumin.jpg',
+    'vizhumun-ezhumin': '/book-vizhumun-ezhumin.jpg',
+    'igniting-the-spark': '/book-oru-nimidakkathai.jpg',
+    'oru-nimidakkathai': '/book-oru-nimidakkathai.jpg',
+    'art-of-transformative-speech': '/book-oru-nimidak-kavithai.jpg',
+    'oru-nimidak-kavithai': '/book-oru-nimidak-kavithai.jpg',
+    'inspire-empower-transform': '/book-oru-nimidakkathai-part1.jpg',
+    'oru-nimidak-kathai-part-1': '/book-oru-nimidakkathai-part1.jpg',
+    'resilience-in-the-storm': '/book-oru-nimidakkathai-part2.jpg',
+    'oru-nimidak-kathai-part-2': '/book-oru-nimidakkathai-part2.jpg',
+    'executive-synergy': '/book-kaathirungal-kaadhalipom.jpg',
+    'kaathirungal-kaadhalipom': '/book-kaathirungal-kaadhalipom.jpg',
+    'combo-mvr-signature-trio': '/combo-offer-poster.jpg',
+    'combo-mvr-classic-trio': '/combo-offer-classic-trio.jpg',
   };
 
   const resolvedCoverImage = coverImage || imageCoverMap[id];

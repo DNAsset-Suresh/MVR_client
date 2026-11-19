@@ -135,9 +135,24 @@ export const BookDetailsModal = ({
 
             {/* Description & Full Synopsis */}
             <div className="book-modal-synopsis">
-              <h3 className="synopsis-title">About This Masterwork</h3>
+              <h3 className="synopsis-title">{book.items_included ? 'About This Combo Bundle' : 'About This Masterwork'}</h3>
               <p className="synopsis-text">{book.full_synopsis || book.description}</p>
             </div>
+
+            {/* Included Books for Combos */}
+            {book.items_included && Array.isArray(book.items_included) && (
+              <div className="combo-modal-included-box">
+                <h4 className="combo-modal-included-title">📚 Books Included in this Combo:</h4>
+                <ul className="combo-modal-included-list">
+                  {book.items_included.map((title, idx) => (
+                    <li key={idx} className="combo-modal-included-item">
+                      <IconCheck size={14} className="combo-check-icon" />
+                      <span>{title}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             {/* Quantity Selector & Action Buttons */}
             <div className="book-modal-actions-bar">

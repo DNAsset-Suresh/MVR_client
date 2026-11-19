@@ -1,123 +1,275 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { 
   IconSparkle, 
   IconPlay, 
-  IconVideo, 
   IconExternalLink, 
   IconClose,
-  IconClock
+  IconClock,
+  IconYoutube,
+  IconInstagram,
+  IconFacebook,
+  IconChevronLeft,
+  IconChevronRight
 } from './Icons';
 import speakerMvrImg from '../assets/speaker-mvr.jpg';
+import pattimandramImg from '../assets/pattimandram-special.jpg';
+import mahabharathamImg from '../assets/mahabharatham-special.jpg';
+import kodumbalurImg from '../assets/kodumbalur-temple.jpg';
+import marriageWisdomImg from '../assets/marriage-wisdom.jpg';
+import reelDfKG8G6gMgIImg from '../assets/reel-dfkg8g6gmgi.jpg';
+import reelDe6SWNDFNiMImg from '../assets/reel-de6swndfnim.jpg';
 
 export const MediaSection = () => {
   const [activeTab, setActiveTab] = useState('all');
   const [activeVideoModal, setActiveVideoModal] = useState(null);
+  const [isPlayingVideo, setIsPlayingVideo] = useState(false);
 
-  // Speech Video Highlights
+  const openVideoModal = (video, autoPlay = false) => {
+    setActiveVideoModal(video);
+    setIsPlayingVideo(autoPlay && Boolean(video.youtubeId));
+  };
+
+  const closeVideoModal = () => {
+    setActiveVideoModal(null);
+    setIsPlayingVideo(false);
+  };
+
+  // Social Channels Connect Bar Horizontal Scroll
+  const channelsRef = useRef(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(true);
+
+  const checkChannelsScroll = () => {
+    if (channelsRef.current) {
+      const { scrollLeft, scrollWidth, clientWidth } = channelsRef.current;
+      setCanScrollLeft(scrollLeft > 10);
+      setCanScrollRight(scrollLeft < scrollWidth - clientWidth - 10);
+    }
+  };
+
+  useEffect(() => {
+    checkChannelsScroll();
+    const el = channelsRef.current;
+    if (el) {
+      el.addEventListener('scroll', checkChannelsScroll, { passive: true });
+      window.addEventListener('resize', checkChannelsScroll);
+      return () => {
+        el.removeEventListener('scroll', checkChannelsScroll);
+        window.removeEventListener('resize', checkChannelsScroll);
+      };
+    }
+  }, []);
+
+  const scrollChannels = (direction) => {
+    if (channelsRef.current) {
+      const step = 380;
+      channelsRef.current.scrollBy({
+        left: direction === 'left' ? -step : step,
+        behavior: 'smooth'
+      });
+    }
+  };
+
+  // YouTube Speech Video Highlights
   const videoReels = [
     {
-      id: 'fearless-leadership',
-      title: 'Unlocking Fearless Leadership in High-Stakes Environments',
-      event: 'National Leadership Conclave — Mumbai',
+      id: 'pattimandram-special',
+      title: 'சுதந்திர தின சிறப்பு பட்டிமன்றம் — நடுவர்: மதுரை வெ.இராமகிருஷ்ணன்',
+      event: 'சுதந்திர தின சிறப்பு பட்டிமன்றம் — ஆதித்யா டிவி (Adithya TV)',
       duration: '14:20 min',
-      badge: 'Executive Address',
-      views: '142K+ Views',
-      language: 'Tamil & English',
-      description: 'A transformative address breaking down psychological safety, radical ownership, and decision-making under crisis for enterprise executives.',
-      thumbnailGradient: 'linear-gradient(135deg, #0d1f4d 0%, #1a3375 50%, #0a1128 100%)',
-      previewQuote: '“True leadership isn’t avoiding pressure; it’s anchoring your team when everything is in flux.”'
+      badge: 'YouTube Video',
+      platform: 'youtube',
+      youtubeId: 'u1xtTwJ9ujk',
+      url: 'https://youtu.be/u1xtTwJ9ujk?si=oiEdYgHyVyUHyXDt',
+      image: pattimandramImg,
+      description: 'ஆதித்யா டிவி புகழ் தமிழ் இலவல் மதுரை வெ.இராமகிருஷ்ணன் அவர்கள் நடுவராகப் பங்கேற்ற சுதந்திர தின சிறப்பு பட்டிமன்றம்: சுதந்திர இந்தியாவில் சோஷியல் மீடியா - அறிவை வளர்க்கிறதா? அடிமையாக்குகிறதா?',
+      thumbnailGradient: 'linear-gradient(135deg, #1f0b0b 0%, #7f1d1d 50%, #0a1128 100%)',
+      previewQuote: ''
     },
     {
-      id: 'youth-ambition',
-      title: 'Igniting Youth Ambition: Transforming Fear into Fuel',
-      event: 'State Youth Empowerment Summit — Chennai',
-      duration: '18:45 min',
-      badge: 'Youth & University',
-      views: '380K+ Views',
-      language: 'தமிழ் (Tamil)',
-      description: 'An electrifying address to over 8,000 university students on conquering career anxiety, overcoming failure, and building unwavering self-belief.',
-      thumbnailGradient: 'linear-gradient(135deg, #2b1640 0%, #4a2175 50%, #0a1128 100%)',
-      previewQuote: '“தோல்வி என்பது முடிவு அல்ல, அது உங்கள் வெற்றியின் புதிய தொடக்கப் புள்ளி.”'
+      id: 'mahabharatham-sakuni-krishnan',
+      title: 'எப்பொழுதும் சகுனியை நினைக்கும் கிருஷ்ணன்..! மகாபாரதத்தின் சுவாரசியமான நிகழ்வு',
+      event: 'மகாபாரத சிந்தனை உரை — மதுரை வெ.இராமகிருஷ்ணன்',
+      duration: '09:03 min',
+      badge: 'YouTube Video',
+      platform: 'youtube',
+      youtubeId: 'UWV5kyIYWfQ',
+      url: 'https://youtu.be/UWV5kyIYWfQ?si=jdfLKvAU9dZcRlsV',
+      image: mahabharathamImg,
+      description: 'மதுரை வெ.இராமகிருஷ்ணன் அவர்களின் ஆன்மீக & வாழ்வியல் சிந்தனை உரை: எப்பொழுதும் சகுனியை நினைக்கும் கிருஷ்ணன்..! மகாபாரதத்தின் சுவாரசியமான நிகழ்வு மற்றும் அதன் ஆழமான படிப்பினைகள்.',
+      thumbnailGradient: 'linear-gradient(135deg, #1f0b0b 0%, #4a1d05 50%, #0a1128 100%)',
+      previewQuote: ''
     },
     {
-      id: 'antifragile-teams',
-      title: 'Building Antifragile Executive Teams in Times of Disruption',
-      event: 'CXO Leadership Summit — Bengaluru',
-      duration: '22:15 min',
-      badge: 'Corporate Masterclass',
-      views: '95K+ Views',
-      language: 'English',
-      description: 'Strategic frameworks on high-trust team dynamics, visionary alignment, and turning organizational ambiguity into competitive resilience.',
+      id: 'kodumbalur-temple-truth',
+      title: 'கொடும்பாளூர் பெருமாள் கோவிலில் மறைந்திருக்கும் உண்மை..!',
+      event: 'வரலாற்று சிந்தனை உரை — மதுரை வெ.இராமகிருஷ்ணன்',
+      duration: '08:26 min',
+      badge: 'YouTube Video',
+      platform: 'youtube',
+      youtubeId: 'wG8TSorDUv0',
+      url: 'https://youtu.be/wG8TSorDUv0?si=AD7HD2Uwkfho609X',
+      image: kodumbalurImg,
+      description: 'சோழர்களின் வரலாற்றுச் சிறப்புமிக்க கொடும்பாளூர் பெருமாள் கோவிலின் மறைந்திருக்கும் உண்மைகள் மற்றும் சிற்பக்கலை அற்புதங்கள் குறித்த மதுரை வெ.இராமகிருஷ்ணன் அவர்களின் பிரத்யேக உரை.',
       thumbnailGradient: 'linear-gradient(135deg, #072a38 0%, #0f4b5f 50%, #0a1128 100%)',
-      previewQuote: '“Teams don’t break under challenges; they break when shared purpose is lost.”'
+      previewQuote: ''
     },
     {
-      id: 'architecture-of-purpose',
-      title: 'The Architecture of Purpose: Finding Clarity in Chaos',
-      event: 'Global Tamil Leaders Forum — Singapore Live Broadcast',
-      duration: '16:30 min',
-      badge: 'Global Forum',
-      views: '225K+ Views',
-      language: 'Bilingual Address',
-      description: 'Exploring character ethics, lifelong mental discipline, and how purpose elevates everyday human performance to extraordinary heights.',
-      thumbnailGradient: 'linear-gradient(135deg, #38240a 0%, #664112 50%, #0a1128 100%)',
-      previewQuote: '“Purpose is not discovered by chance. It is engineered with conscious daily choices.”'
+      id: 'marriage-life-wisdom',
+      title: 'திருமணமானவர்கள் கண்டிப்பாக பார்க்க வேண்டிய காணொளி!',
+      event: 'வாழ்வியல் சிந்தனை உரை — மதுரை வெ.இராமகிருஷ்ணன்',
+      duration: '25:37 min',
+      badge: 'YouTube Video',
+      platform: 'youtube',
+      youtubeId: 'F6e-J48YHjg',
+      url: 'https://youtu.be/F6e-J48YHjg?si=m8GhxT8VKfuDPJKG',
+      image: marriageWisdomImg,
+      description: 'திருமண வாழ்க்கை, தம்பதியர் ஒற்றுமை, இல்லற மேன்மை மற்றும் வாழ்வியல் வழிகாட்டுதல் குறித்து மதுரை வெ.இராமகிருஷ்ணன் அவர்களின் ஆழ்ந்த சிந்தனை உரை.',
+      thumbnailGradient: 'linear-gradient(135deg, #1f0b0b 0%, #3b1020 50%, #0a1128 100%)',
+      previewQuote: ''
     }
   ];
 
-  // Press & Publications
-  const pressFeatures = [
+  // Instagram Motivational Reels
+  const instagramReels = [
     {
-      id: 'hindu-feature',
-      publisher: 'The Hindu',
-      date: 'September 2026',
-      badge: 'Editorial Interview',
-      title: 'Madurai V Ramakrishnan on Bridging Generational Divides Through Multilingual Speeches',
-      summary: 'An in-depth conversation exploring how authentic bilingual storytelling in Tamil and English resonates deeply with modern youth and seasoned corporate boards alike.',
-      linkText: 'Read Full Coverage'
+      id: 'ig-kuyil-oru-nimidak-kathai',
+      title: 'ஒரு நிமிடக் கதை: உங்கள் குழந்தைக்குள் இருக்கும் குயிலைத் தேடுங்கள்!',
+      event: 'Instagram Reel • ஒரு நிமிடக் கதை (Daily Wisdom)',
+      duration: '01:00 min',
+      badge: 'Instagram Reel',
+      platform: 'instagram',
+      url: 'https://www.instagram.com/reel/DfKG8G6gMgI/?utm_source=ig_web_copy_link&obrf=MzRlODBiNWFlZA==&srtk=MzRlODBiNWFlZA==',
+      image: reelDfKG8G6gMgIImg,
+      isVertical: true,
+      views: '520K+ Plays',
+      language: 'தமிழ் (Tamil)',
+      description: 'குழந்தைகளின் தனித்துவமான திறமைகளை இனம் கண்டு, அவர்களை நேர்மறையாக வழிநடத்துவது குறித்த மதுரை வெ.இராமகிருஷ்ணன் அவர்களின் இதயத்தைத் தொடும் ஒரு நிமிடக் கதை.',
+      thumbnailGradient: 'linear-gradient(135deg, #833ab4 0%, #fd1d1d 50%, #fcb045 100%)',
+      previewQuote: ''
     },
     {
-      id: 'forbes-feature',
-      publisher: 'Forbes India',
-      date: 'July 2026',
-      badge: 'Leadership Column',
-      title: 'Why Fearless Culture is the Missing Metric in Corporate Boardrooms',
-      summary: 'Speaker Madurai V Ramakrishnan shares how organizations can dismantle micro-management and foster psychologically safe environments that unlock innovation.',
-      linkText: 'Explore Column'
-    },
-    {
-      id: 'business-standard',
-      publisher: 'Business Standard',
-      date: 'May 2026',
-      badge: 'Youth & Education',
-      title: 'Youth Mindset Mastery: 1.2 Million Students Empowered Across India',
-      summary: 'A special feature highlighting MVR’s nationwide university tour focused on resilience, career courage, and mental wellbeing in the AI era.',
-      linkText: 'View Article'
-    },
-    {
-      id: 'television-broadcast',
-      publisher: 'Sun News / Regional TV',
-      date: 'March 2026',
-      badge: 'Prime-Time Broadcast',
-      title: 'Special Broadcast: The Power of Purpose and Discipline in Modern Leadership',
-      summary: 'A prime-time televised interview discussing behavioral habits, overcoming adversity, and cultivating high-impact leadership in Tamil Nadu.',
-      linkText: 'Watch Interview Clip'
+      id: 'ig-kalam-incident-discovery',
+      title: 'இதுதான் சிறந்த கண்டுபிடிப்பு — அப்துல் கலாம் சொன்ன அழகான சம்பவம்',
+      event: 'Instagram Reel • உத்வேக உரை (Dr. APJ Abdul Kalam Special)',
+      duration: '00:58 min',
+      badge: 'Instagram Reel',
+      platform: 'instagram',
+      url: 'https://www.instagram.com/reel/De6SWNDFNiM/?utm_source=ig_web_copy_link',
+      image: reelDe6SWNDFNiMImg,
+      isVertical: true,
+      views: '410K+ Plays',
+      language: 'தமிழ் (Tamil)',
+      description: 'பாரத ரத்னா டாக்டர் ஏ.பி.ஜே. அப்துல் கலாம் அவர்களின் வாழ்வில் நடந்த அழகான நெகிழ்ச்சியான சம்பவம் மற்றும் வாழ்வின் மிகச்சிறந்த கண்டுபிடிப்பு குறித்த மதுரை வெ.இராமகிருஷ்ணன் அவர்களின் உத்வேக உரை.',
+      thumbnailGradient: 'linear-gradient(135deg, #405de6 0%, #833ab4 50%, #e1306c 100%)',
+      previewQuote: ''
     }
   ];
 
   return (
-    <section id="media" className="media-section" aria-label="Media & Press Gallery">
+    <section id="media" className="media-section" aria-label="Media Highlights Gallery">
       <div className="container">
         {/* Section Header */}
         <div className="section-header">
           <span className="section-tag">
             <IconSparkle size={14} style={{ display: 'inline', marginRight: 6, verticalAlign: 'middle' }} />
-            Media &amp; Press Gallery
+            Media Gallery
           </span>
-          <h2 className="section-title">Media Highlights &amp; Press Features</h2>
+          <h2 className="section-title">Media Highlights</h2>
           <p className="section-subtitle">
-            Experience the energy, conviction, and transformative resonance of Madurai V Ramakrishnan through video reels, broadcast interviews, and official press assets.
+            Experience the energy, conviction, and transformative resonance of Madurai V Ramakrishnan through video reels, speeches, and media highlights.
           </p>
+        </div>
+
+        {/* Official Social Channels Connect Bar */}
+        <div className="media-channels-wrapper">
+          <button
+            type="button"
+            className={`channels-scroll-btn channels-scroll-left ${!canScrollLeft ? 'is-hidden' : ''}`}
+            onClick={() => scrollChannels('left')}
+            aria-label="Scroll social channels left"
+            title="Scroll left"
+          >
+            <IconChevronLeft size={20} />
+          </button>
+
+          <div
+            ref={channelsRef}
+            className="media-channels-connect-bar"
+            tabIndex={0}
+            role="region"
+            aria-label="Official Social Channels"
+          >
+            <a
+              href="https://www.youtube.com/@MaduraiRamakrishnan"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="channel-card channel-youtube"
+              aria-label="Visit Madurai V Ramakrishnan Official YouTube Channel"
+            >
+              <div className="channel-icon-wrap yt-wrap">
+                <IconYoutube size={26} />
+              </div>
+              <div className="channel-info">
+                <span className="channel-sub">Official YouTube Channel</span>
+                <h4 className="channel-name">Madurai V Ramakrishnan</h4>
+              </div>
+              <span className="btn-channel-action">
+                <span>Watch on YouTube</span>
+                <IconExternalLink size={13} />
+              </span>
+            </a>
+
+            <a
+              href="https://www.instagram.com/madurai.ramakrishnan?cplk=MXRrNHkycnE4ZnRrZg=="
+              target="_blank"
+              rel="noopener noreferrer"
+              className="channel-card channel-instagram"
+              aria-label="Visit Madurai V Ramakrishnan Official Instagram"
+            >
+              <div className="channel-icon-wrap ig-wrap">
+                <IconInstagram size={24} />
+              </div>
+              <div className="channel-info">
+                <span className="channel-sub">Official Instagram</span>
+                <h4 className="channel-name">@madurai.ramakrishnan</h4>
+              </div>
+              <span className="btn-channel-action">
+                <span>Follow on Instagram</span>
+                <IconExternalLink size={13} />
+              </span>
+            </a>
+
+            <a
+              href="https://www.facebook.com/madurai.ramakrishnan"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="channel-card channel-facebook"
+              aria-label="Visit Madurai V Ramakrishnan Official Facebook Page"
+            >
+              <div className="channel-icon-wrap fb-wrap">
+                <IconFacebook size={24} />
+              </div>
+              <div className="channel-info">
+                <span className="channel-sub">Official Facebook</span>
+                <h4 className="channel-name">@madurai.ramakrishnan</h4>
+              </div>
+              <span className="btn-channel-action">
+                <span>Follow on Facebook</span>
+                <IconExternalLink size={13} />
+              </span>
+            </a>
+          </div>
+
+          <button
+            type="button"
+            className={`channels-scroll-btn channels-scroll-right ${!canScrollRight ? 'is-hidden' : ''}`}
+            onClick={() => scrollChannels('right')}
+            aria-label="Scroll social channels right"
+            title="Scroll right"
+          >
+            <IconChevronRight size={20} />
+          </button>
         </div>
 
         {/* Tab Controls */}
@@ -134,36 +286,35 @@ export const MediaSection = () => {
           <button
             type="button"
             role="tab"
-            aria-selected={activeTab === 'reels'}
-            className={`media-tab-btn ${activeTab === 'reels' ? 'active' : ''}`}
-            onClick={() => setActiveTab('reels')}
+            aria-selected={activeTab === 'youtube'}
+            className={`media-tab-btn ${activeTab === 'youtube' ? 'active' : ''}`}
+            onClick={() => setActiveTab('youtube')}
           >
-            <IconVideo size={16} />
-            <span>Video Reels ({videoReels.length})</span>
+            <IconYoutube size={16} className="tab-icon-yt" />
+            <span>YouTube Videos ({videoReels.length})</span>
           </button>
           <button
             type="button"
             role="tab"
-            aria-selected={activeTab === 'press'}
-            className={`media-tab-btn ${activeTab === 'press' ? 'active' : ''}`}
-            onClick={() => setActiveTab('press')}
+            aria-selected={activeTab === 'instagram'}
+            className={`media-tab-btn ${activeTab === 'instagram' ? 'active' : ''}`}
+            onClick={() => setActiveTab('instagram')}
           >
-            <IconExternalLink size={16} />
-            <span>Press &amp; Interviews ({pressFeatures.length})</span>
+            <IconInstagram size={16} className="tab-icon-ig" />
+            <span>Instagram Reels ({instagramReels.length})</span>
           </button>
         </div>
 
-        {/* 1. FEATURED REELS SECTION */}
-        {(activeTab === 'all' || activeTab === 'reels') && (
+        {/* 1. YOUTUBE SPEECH VIDEOS SECTION */}
+        {(activeTab === 'all' || activeTab === 'youtube') && (
           <div className="media-block">
             <div className="media-block-header">
               <div className="media-block-title-wrap">
-                <span className="media-block-badge">
-                  <IconVideo size={14} /> Video Reels
+                <span className="media-block-badge badge-yt">
+                  <IconYoutube size={14} /> YouTube Videos
                 </span>
-                <h3 className="media-block-title">Featured Speech Highlights &amp; Stage Energy</h3>
+                <h3 className="media-block-title">Featured YouTube Speeches &amp; Stage Energy</h3>
               </div>
-              <span className="media-block-count">Bilingual Tamil &amp; English Speeches</span>
             </div>
 
             <div className="media-reels-grid">
@@ -173,29 +324,160 @@ export const MediaSection = () => {
                   <div
                     className="media-reel-poster"
                     style={{ background: reel.thumbnailGradient }}
-                    onClick={() => setActiveVideoModal(reel)}
+                    onClick={() => openVideoModal(reel, Boolean(reel.youtubeId))}
                     role="button"
                     tabIndex={0}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' || e.key === ' ') {
-                        setActiveVideoModal(reel);
+                        openVideoModal(reel, Boolean(reel.youtubeId));
                       }
                     }}
                     aria-label={`Play highlight reel: ${reel.title}`}
                   >
-                    <div className="reel-poster-overlay">
+                    {reel.image && (
+                      <img
+                        src={reel.image}
+                        alt={reel.title}
+                        className="reel-poster-image"
+                      />
+                    )}
+                    <div className={`reel-poster-overlay ${reel.image ? 'has-poster-image' : ''}`}>
                       <div className="reel-play-btn-pulse">
                         <div className="reel-play-icon-wrap">
                           <IconPlay size={22} className="play-triangle" />
                         </div>
                       </div>
-                      <div className="reel-poster-quote">
-                        <p>{reel.previewQuote}</p>
-                      </div>
+                      {reel.previewQuote ? (
+                        <div className="reel-poster-quote">
+                          <p>{reel.previewQuote}</p>
+                        </div>
+                      ) : null}
                     </div>
 
                     <div className="reel-top-badges">
-                      <span className="reel-badge-tag">{reel.badge}</span>
+                      <span className="reel-badge-tag badge-youtube">
+                        <IconYoutube size={12} style={{ display: 'inline', marginRight: 4, verticalAlign: 'middle' }} />
+                        {reel.badge}
+                      </span>
+                      {reel.duration && (
+                        <span className="reel-duration-tag">
+                          <IconClock size={12} style={{ display: 'inline', marginRight: 4 }} />
+                          {reel.duration}
+                        </span>
+                      )}
+                    </div>
+
+                    {(reel.language || reel.views) ? (
+                      <div className="reel-bottom-bar">
+                        {reel.language ? <span className="reel-language-tag">{reel.language}</span> : null}
+                        {reel.views ? <span className="reel-views-tag">{reel.views}</span> : null}
+                      </div>
+                    ) : null}
+                  </div>
+
+                  {/* Card Body */}
+                  <div className="media-reel-body">
+                    <span className="media-reel-event">{reel.event}</span>
+                    <h4 className="media-reel-heading">{reel.title}</h4>
+                    <p className="media-reel-desc">{reel.description}</p>
+                    <div className="media-reel-footer">
+                      <button
+                        type="button"
+                        className="btn-reel-play-action"
+                        onClick={() => openVideoModal(reel, Boolean(reel.youtubeId))}
+                      >
+                        <IconPlay size={15} />
+                        <span>Watch Video</span>
+                      </button>
+                      <a
+                        href={reel.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn-reel-external-yt"
+                        title="Watch on YouTube"
+                      >
+                        <IconYoutube size={14} />
+                        <span>YouTube</span>
+                        <IconExternalLink size={12} />
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* 2. INSTAGRAM REELS SECTION */}
+        {(activeTab === 'all' || activeTab === 'instagram') && (
+          <div className="media-block">
+            <div className="media-block-header">
+              <div className="media-block-title-wrap">
+                <span className="media-block-badge badge-ig">
+                  <IconInstagram size={14} /> Instagram Reels
+                </span>
+                <h3 className="media-block-title">Daily Motivation &amp; 1-Minute Wisdom Reels</h3>
+              </div>
+              <span className="media-block-count">1,200+ One Minute Stories &amp; Viral Clips</span>
+            </div>
+
+            <div className="media-reels-grid">
+              {instagramReels.map((reel) => (
+                <div key={reel.id} className="media-reel-card reel-card-instagram">
+                  {/* Thumbnail / Visual Backdrop */}
+                  <div
+                    className="media-reel-poster"
+                    style={{ background: reel.thumbnailGradient }}
+                    onClick={() => openVideoModal(reel, false)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        openVideoModal(reel, false);
+                      }
+                    }}
+                    aria-label={`Play Instagram reel: ${reel.title}`}
+                  >
+                    {reel.image && (
+                      reel.isVertical ? (
+                        <div className="reel-poster-vertical-wrap">
+                          <div
+                            className="reel-poster-blur-bg"
+                            style={{ backgroundImage: `url(${reel.image})` }}
+                          />
+                          <img
+                            src={reel.image}
+                            alt={reel.title}
+                            className="reel-poster-image-vertical"
+                          />
+                        </div>
+                      ) : (
+                        <img
+                          src={reel.image}
+                          alt={reel.title}
+                          className="reel-poster-image"
+                        />
+                      )
+                    )}
+
+                    <div className={`reel-poster-overlay ${reel.image ? 'has-poster-image' : ''}`}>
+                      <div className="reel-play-btn-pulse">
+                        <div className="reel-play-icon-wrap ig-play-wrap">
+                          <IconPlay size={22} className="play-triangle" />
+                        </div>
+                      </div>
+                      {reel.previewQuote ? (
+                        <div className="reel-poster-quote">
+                          <p>{reel.previewQuote}</p>
+                        </div>
+                      ) : null}
+                    </div>
+
+                    <div className="reel-top-badges">
+                      <span className="reel-badge-tag badge-instagram">
+                        <IconInstagram size={12} style={{ display: 'inline', marginRight: 4, verticalAlign: 'middle' }} />
+                        {reel.badge}
+                      </span>
                       <span className="reel-duration-tag">
                         <IconClock size={12} style={{ display: 'inline', marginRight: 4 }} />
                         {reel.duration}
@@ -217,11 +499,22 @@ export const MediaSection = () => {
                       <button
                         type="button"
                         className="btn-reel-play-action"
-                        onClick={() => setActiveVideoModal(reel)}
+                        onClick={() => openVideoModal(reel, false)}
                       >
                         <IconPlay size={15} />
-                        <span>Watch Highlight Reel</span>
+                        <span>Watch Reel</span>
                       </button>
+                      <a
+                        href={reel.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn-reel-external-ig"
+                        title="View reel on Instagram"
+                      >
+                        <IconInstagram size={14} />
+                        <span>Instagram</span>
+                        <IconExternalLink size={12} />
+                      </a>
                     </div>
                   </div>
                 </div>
@@ -230,76 +523,13 @@ export const MediaSection = () => {
           </div>
         )}
 
-        {/* 2. PRESS & ARTICLES SECTION */}
-        {(activeTab === 'all' || activeTab === 'press') && (
-          <div className="media-block">
-            <div className="media-block-header">
-              <div className="media-block-title-wrap">
-                <span className="media-block-badge">
-                  <IconExternalLink size={14} /> National Press
-                </span>
-                <h3 className="media-block-title">Publications, Editorials &amp; Media Interviews</h3>
-              </div>
-              <span className="media-block-count">Recognized Nationally &amp; Globally</span>
-            </div>
-
-            <div className="media-press-grid">
-              {pressFeatures.map((item) => (
-                <div key={item.id} className="media-press-card">
-                  <div className="press-card-header">
-                    <span className="press-publisher">{item.publisher}</span>
-                    <div className="press-meta">
-                      <span className="press-badge">{item.badge}</span>
-                      <span className="press-date">{item.date}</span>
-                    </div>
-                  </div>
-
-                  <h4 className="press-title">{item.title}</h4>
-                  <p className="press-summary">{item.summary}</p>
-
-                  <div className="press-card-action">
-                    <a
-                      href="#contact"
-                      className="press-link"
-                      onClick={() => {
-                        // Smooth navigation to contact or media inquiry
-                      }}
-                    >
-                      <span>Request Press Clip &amp; Transcript</span>
-                      <IconExternalLink size={14} />
-                    </a>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Media & Press Inquiries Banner */}
-        <div className="media-inquiry-banner">
-          <div className="media-inquiry-content">
-            <span className="inquiry-tag">Press &amp; Broadcast Inquiries</span>
-            <h3 className="inquiry-heading">Looking to Feature Madurai V Ramakrishnan on Your Platform?</h3>
-            <p className="inquiry-lead">
-              Our media desk welcomes interview requests, podcast appearances, panel invitations, and press quotes on leadership, youth mindset, and corporate resilience.
-            </p>
-          </div>
-          <div className="media-inquiry-actions">
-            <a href="#contact" className="btn btn-primary inquiry-cta-btn">
-              Contact Media Desk
-            </a>
-            <a href="#booking" className="btn btn-navy inquiry-secondary-btn">
-              Book a Speaking Date
-            </a>
-          </div>
-        </div>
       </div>
 
       {/* Video Modal Preview */}
       {activeVideoModal && (
         <div
           className="media-modal-backdrop"
-          onClick={() => setActiveVideoModal(null)}
+          onClick={closeVideoModal}
           role="dialog"
           aria-modal="true"
           aria-label={activeVideoModal.title}
@@ -311,36 +541,78 @@ export const MediaSection = () => {
             <button
               type="button"
               className="media-modal-close"
-              onClick={() => setActiveVideoModal(null)}
+              onClick={closeVideoModal}
               aria-label="Close video preview"
             >
               <IconClose size={20} />
             </button>
 
             <div className="modal-video-stage">
-              <div
-                className="modal-video-backdrop"
-                style={{ background: activeVideoModal.thumbnailGradient }}
-              >
-                <div className="modal-stage-lighting" />
-                <div className="modal-stage-content">
-                  <div className="modal-speaker-avatar-wrap">
-                    <img
-                      src={speakerMvrImg}
-                      alt="Madurai V Ramakrishnan"
-                      className="modal-speaker-avatar"
-                    />
+              {isPlayingVideo && activeVideoModal.youtubeId ? (
+                <iframe
+                  className="modal-youtube-iframe"
+                  src={`https://www.youtube-nocookie.com/embed/${activeVideoModal.youtubeId}?autoplay=1&rel=0`}
+                  title={activeVideoModal.title}
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  allowFullScreen
+                />
+              ) : (
+                <div
+                  className="modal-video-backdrop"
+                  style={{
+                    background: activeVideoModal.image && !activeVideoModal.isVertical
+                      ? `url(${activeVideoModal.image}) center/cover no-repeat`
+                      : activeVideoModal.thumbnailGradient,
+                    cursor: activeVideoModal.youtubeId ? 'pointer' : 'default'
+                  }}
+                  onClick={() => {
+                    if (activeVideoModal.youtubeId) {
+                      setIsPlayingVideo(true);
+                    }
+                  }}
+                >
+                  {activeVideoModal.image && activeVideoModal.isVertical && (
+                    <div className="modal-stage-vertical-wrap">
+                      <div
+                        className="modal-stage-blur-bg"
+                        style={{ backgroundImage: `url(${activeVideoModal.image})` }}
+                      />
+                      <img
+                        src={activeVideoModal.image}
+                        alt={activeVideoModal.title}
+                        className="modal-stage-image-vertical"
+                      />
+                    </div>
+                  )}
+                  <div className={`modal-stage-lighting ${activeVideoModal.image ? 'has-poster-image' : ''}`} />
+                  <div className="modal-stage-content">
+                    {!activeVideoModal.image && (
+                      <div className="modal-speaker-avatar-wrap">
+                        <img
+                          src={speakerMvrImg}
+                          alt="Madurai V Ramakrishnan"
+                          className="modal-speaker-avatar"
+                        />
+                      </div>
+                    )}
+                    <div className="modal-stage-play-badge">
+                      <IconPlay size={28} />
+                    </div>
+                    {!activeVideoModal.image && (
+                      <>
+                        <h3 className="modal-video-title">{activeVideoModal.title}</h3>
+                        {activeVideoModal.previewQuote && (
+                          <p className="modal-video-quote">{activeVideoModal.previewQuote}</p>
+                        )}
+                      </>
+                    )}
+                    <span className="modal-video-event-tag">
+                      {activeVideoModal.event} {activeVideoModal.duration ? `• ${activeVideoModal.duration}` : ''}
+                      {activeVideoModal.youtubeId && ' • Click to Play Video'}
+                    </span>
                   </div>
-                  <div className="modal-stage-play-badge">
-                    <IconPlay size={28} />
-                  </div>
-                  <h3 className="modal-video-title">{activeVideoModal.title}</h3>
-                  <p className="modal-video-quote">{activeVideoModal.previewQuote}</p>
-                  <span className="modal-video-event-tag">
-                    {activeVideoModal.event} • {activeVideoModal.duration}
-                  </span>
                 </div>
-              </div>
+              )}
             </div>
 
             <div className="modal-video-details">
@@ -349,24 +621,86 @@ export const MediaSection = () => {
                   <span className="modal-badge">{activeVideoModal.badge}</span>
                   <h4 className="modal-event-name">{activeVideoModal.event}</h4>
                 </div>
-                <div className="modal-stats">
-                  <span className="modal-stat-pill">{activeVideoModal.language}</span>
-                  <span className="modal-stat-pill">{activeVideoModal.views}</span>
-                </div>
+                {(activeVideoModal.language || activeVideoModal.views) ? (
+                  <div className="modal-stats">
+                    {activeVideoModal.language ? (
+                      <span className="modal-stat-pill">{activeVideoModal.language}</span>
+                    ) : null}
+                    {activeVideoModal.views ? (
+                      <span className="modal-stat-pill">{activeVideoModal.views}</span>
+                    ) : null}
+                  </div>
+                ) : null}
               </div>
               <p className="modal-video-desc">{activeVideoModal.description}</p>
               <div className="modal-actions-bar">
+                {activeVideoModal.youtubeId && !isPlayingVideo && (
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    style={{
+                      background: '#cc0000',
+                      borderColor: 'transparent',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '8px'
+                    }}
+                    onClick={() => setIsPlayingVideo(true)}
+                  >
+                    <IconPlay size={16} />
+                    <span>Play Video Here</span>
+                  </button>
+                )}
+                {activeVideoModal.url && (
+                  <a
+                    href={activeVideoModal.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn btn-primary modal-platform-btn"
+                    style={{
+                      background: activeVideoModal.platform === 'youtube'
+                        ? '#cc0000'
+                        : activeVideoModal.platform === 'facebook'
+                        ? '#1877f2'
+                        : 'linear-gradient(45deg, #f09433 0%, #dc2743 50%, #bc1888 100%)',
+                      borderColor: 'transparent',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '8px'
+                    }}
+                  >
+                    {activeVideoModal.platform === 'youtube' ? (
+                      <>
+                        <IconYoutube size={16} />
+                        <span>Watch on YouTube</span>
+                        <IconExternalLink size={13} />
+                      </>
+                    ) : activeVideoModal.platform === 'facebook' ? (
+                      <>
+                        <IconFacebook size={16} />
+                        <span>Watch on Facebook</span>
+                        <IconExternalLink size={13} />
+                      </>
+                    ) : (
+                      <>
+                        <IconInstagram size={16} />
+                        <span>View on Instagram</span>
+                        <IconExternalLink size={13} />
+                      </>
+                    )}
+                  </a>
+                )}
                 <a
                   href="#contact"
-                  className="btn btn-primary"
-                  onClick={() => setActiveVideoModal(null)}
+                  className="btn btn-navy"
+                  onClick={closeVideoModal}
                 >
                   Invite MVR to Deliver This Speech
                 </a>
                 <button
                   type="button"
-                  className="btn btn-navy"
-                  onClick={() => setActiveVideoModal(null)}
+                  className="btn btn-secondary-subtle"
+                  onClick={closeVideoModal}
                 >
                   Close Preview
                 </button>

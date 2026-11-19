@@ -2,14 +2,40 @@ import React, { useState, useEffect } from 'react';
 import { jsPDF } from 'jspdf';
 import { IconClose, IconCheck, IconSearch, IconAlertCircle, IconDownload } from './Icons';
 
+const OFFICIAL_SERVICES = [
+  'Corporate Workshops',
+  'Youth Motivation',
+  'Team Building'
+];
+
+function getTodayISTDateString() {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).formatToParts(new Date());
+  const y = parts.find((p) => p.type === 'year')?.value;
+  const m = parts.find((p) => p.type === 'month')?.value;
+  const d = parts.find((p) => p.type === 'day')?.value;
+  return `${y}-${m}-${d}`;
+}
+
+function getDefaultUpcomingISTDateString(daysAhead = 3) {
+  const todayStr = getTodayISTDateString();
+  const base = new Date(`${todayStr}T00:00:00Z`);
+  base.setUTCDate(base.getUTCDate() + daysAhead);
+  return base.toISOString().slice(0, 10);
+}
+
 export const BookingSection = () => {
+  const todayIST = getTodayISTDateString();
   const [formData, setFormData] = useState({
-    serviceType: 'Corporate Workshops',
-    eventDate: '2026-10-25',
+    serviceType: '',
+    eventDate: getDefaultUpcomingISTDateString(3),
     preferredSlot: 'First Slot',
     eventFormat: 'In-Person Address',
     audienceSize: '100 - 500 Attendees',
-    bookOption: 'None (Keynote / Session Only)',
     organizerName: '',
     email: '',
     phone: '',
@@ -46,14 +72,20 @@ export const BookingSection = () => {
     return () => window.removeEventListener('selectBookingSlot', handleSlotSelect);
   }, []);
 
-  const servicesList = [
-    'Corporate Workshops',
-    'Youth Motivation',
-    'Team Building',
-    'Executive Leadership Address',
-    'Annual Corporate Summit',
-    'Custom Organization Program'
-  ];
+  // Listen for live availability updates to clear or re-check stale feedback
+  useEffect(() => {
+    const handleAvailabilityChange = () => {
+      setInlineAvailFeedback((prev) => {
+        if (!prev) return null;
+        return {
+          type: 'error',
+          message: 'Availability just updated on the schedule — click Check to re-verify your selected date.'
+        };
+      });
+    };
+    window.addEventListener('mvr-availability-updated', handleAvailabilityChange);
+    return () => window.removeEventListener('mvr-availability-updated', handleAvailabilityChange);
+  }, []);
 
   const slotOptions = [
     'First Slot',
@@ -69,14 +101,6 @@ export const BookingSection = () => {
     '2,000+ Major Convention'
   ];
 
-  const bookOptionsList = [
-    'None (Keynote / Session Only)',
-    '50 Copies – Inspiring Student / Corporate Starter Pack',
-    '100 Copies – Signature Event Bundle (Signed by MVR)',
-    '250+ Copies – Major Convention Delegate Set',
-    'Custom Bulk Book Distribution'
-  ];
-
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
@@ -87,6 +111,7 @@ export const BookingSection = () => {
 
   const validateForm = () => {
     const errors = {};
+    if (!formData.serviceType.trim()) errors.serviceType = 'Please select an official speaking service';
     if (!formData.organizerName.trim()) errors.organizerName = 'Organizer Name is required';
     if (!formData.email.trim()) {
       errors.email = 'Email address is required';
@@ -97,10 +122,10 @@ export const BookingSection = () => {
     if (!formData.organization.trim()) errors.organization = 'Organization or Institution name is required';
     if (!formData.city.trim()) errors.city = 'Event city or venue location is required';
 
-    const todayIso = new Date().toISOString().split('T')[0];
+    const todayStr = getTodayISTDateString();
     if (!formData.eventDate) {
       errors.eventDate = 'Event date is required';
-    } else if (formData.eventDate < todayIso) {
+    } else if (formData.eventDate < todayStr) {
       errors.eventDate = 'Target event date cannot be in the past. Please choose today or a future date.';
     }
 
@@ -110,7 +135,7 @@ export const BookingSection = () => {
 
   const handleCheckDateAvailability = async () => {
     const targetDate = formData.eventDate;
-    const todayStr = '2026-10-22';
+    const todayStr = getTodayISTDateString();
 
     if (!targetDate) {
       setInlineAvailFeedback({
@@ -132,26 +157,53 @@ export const BookingSection = () => {
     setInlineAvailFeedback(null);
 
     try {
-      const res = await fetch(`http://localhost:5000/api/availability?date=${targetDate}`);
-      if (res.ok) {
-        const data = await res.json();
-        const count = data.slots && data.slots.length > 0
-          ? data.slots.filter(s => s.status !== 'Booked').length
-          : 3;
+      const res = await fetch(`http://localhost:5000/api/availability?date=${encodeURIComponent(targetDate)}`, {
+        cache: 'no-store'
+      });
+      const data = await res.json().catch(() => null);
+
+      if (!res.ok || !data || !data.success || data.lookupFailed) {
+        setInlineAvailFeedback({
+          type: 'error',
+          message: data?.error || `Failed to verify live availability for ${targetDate}. Please retry.`
+        });
+        return;
+      }
+
+      if (!data.dbConnected || !data.availabilityVerified) {
+        setInlineAvailFeedback({
+          type: 'error',
+          message: data.message || 'Live booking schedule is currently unavailable.'
+        });
+        return;
+      }
+
+      const summary = data.daySummary;
+      if (summary?.calendarColor === 'green') {
+        const openCount = summary.availableSlots?.length || 0;
+        const labels = (summary.availableSlots || [])
+          .map((s) => s.label || s.slot_time)
+          .filter(Boolean)
+          .join(', ');
         setInlineAvailFeedback({
           type: 'success',
-          message: `✓ Verified: ${count} speaking slot${count > 1 ? 's' : ''} open on ${targetDate}.`
+          message: `✓ Green — Available: ${openCount} open slot${openCount === 1 ? '' : 's'} on ${targetDate}${labels ? ` (${labels})` : ''}.`
+        });
+      } else if (summary?.calendarColor === 'red') {
+        setInlineAvailFeedback({
+          type: 'error',
+          message: `Red — Booked: All slots on ${targetDate} are already fully booked.`
         });
       } else {
         setInlineAvailFeedback({
-          type: 'success',
-          message: `✓ Available: Target date ${targetDate} is open for speaking scheduling.`
+          type: 'error',
+          message: `Yellow — Unavailable: ${summary?.statusReason || `${targetDate} is not open for booking.`}`
         });
       }
     } catch {
       setInlineAvailFeedback({
-        type: 'success',
-        message: '✓ Available: Date verified on speaking tour itinerary.'
+        type: 'error',
+        message: 'Could not connect to availability server to check this date. Please retry.'
       });
     } finally {
       setCheckingAvail(false);
@@ -173,9 +225,7 @@ export const BookingSection = () => {
 
     const idempotencyKey = `bk_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
 
-    const combinedNotes = formData.bookOption && formData.bookOption !== 'None (Keynote / Session Only)'
-      ? `[Authored Book Option: ${formData.bookOption}] ${formData.themeNotes ? formData.themeNotes.trim() : ''}`.trim()
-      : formData.themeNotes.trim();
+    const combinedNotes = formData.themeNotes ? formData.themeNotes.trim() : '';
 
     try {
       const response = await fetch('http://localhost:5000/api/bookings', {
@@ -202,84 +252,60 @@ export const BookingSection = () => {
 
       const data = await response.json().catch(() => null);
 
-      const confirmedRef = data?.booking?.reference_code || `MVR-BK-${formData.eventDate.replace(/-/g, '')}-${Math.floor(1000 + Math.random() * 9000)}`;
-
-      // Save inquiry to local storage for Admin management
-      try {
-        const storedInquiries = JSON.parse(localStorage.getItem('mvr_booking_inquiries') || '[]');
-        const newInquiry = {
-          referenceCode: confirmedRef,
-          serviceType: formData.serviceType,
-          eventDate: formData.eventDate,
-          preferredSlot: formData.preferredSlot,
-          eventFormat: formData.eventFormat,
-          audienceSize: formData.audienceSize,
-          organizerName: formData.organizerName.trim(),
-          email: formData.email.trim(),
-          phone: formData.phone.trim(),
-          organization: formData.organization.trim(),
-          city: formData.city.trim(),
-          themeNotes: combinedNotes,
-          status: response.ok && data?.success ? 'Confirmed' : 'Inquiry Registered',
-          createdAt: new Date().toISOString()
-        };
-        const updatedInquiries = [newInquiry, ...storedInquiries.filter(i => i.referenceCode !== confirmedRef)].slice(0, 50);
-        localStorage.setItem('mvr_booking_inquiries', JSON.stringify(updatedInquiries));
-        window.dispatchEvent(new CustomEvent('mvr-bookings-updated', { detail: updatedInquiries }));
-      } catch (err) {
-        console.warn('Could not cache booking inquiry:', err);
-      }
-
       if (response.ok && data?.success) {
+        const confirmedRef = data.booking?.reference_code || 'CONFIRMED';
+
+        try {
+          const storedInquiries = JSON.parse(localStorage.getItem('mvr_booking_inquiries') || '[]');
+          const newInquiry = {
+            referenceCode: confirmedRef,
+            serviceType: formData.serviceType,
+            eventDate: formData.eventDate,
+            preferredSlot: formData.preferredSlot,
+            eventFormat: formData.eventFormat,
+            audienceSize: formData.audienceSize,
+            organizerName: formData.organizerName.trim(),
+            email: formData.email.trim(),
+            phone: formData.phone.trim(),
+            organization: formData.organization.trim(),
+            city: formData.city.trim(),
+            themeNotes: combinedNotes,
+            status: 'Confirmed',
+            createdAt: new Date().toISOString()
+          };
+          const updatedInquiries = [newInquiry, ...storedInquiries.filter((i) => i.referenceCode !== confirmedRef)].slice(0, 50);
+          localStorage.setItem('mvr_booking_inquiries', JSON.stringify(updatedInquiries));
+          window.dispatchEvent(new CustomEvent('mvr-bookings-updated', { detail: updatedInquiries }));
+        } catch (err) {
+          console.warn('Could not cache booking inquiry:', err);
+        }
+
+        window.dispatchEvent(new CustomEvent('mvr-availability-updated', {
+          detail: {
+            type: 'booking_created',
+            date: formData.eventDate,
+            version: data.availabilityVersion
+          }
+        }));
+
         setBookingSuccessData({
           referenceCode: confirmedRef,
           status: 'Confirmed',
           dbPersisted: true,
+          applicablePriceInr: data.applicablePriceInr ?? 0,
+          emailDelivery: data.emailDelivery || null,
           message: data.message || 'Your speaking session has been successfully booked in our calendar.'
         });
-      } else if (response.status === 503 || (data && data.code === 'DB_UNCONFIGURED')) {
-        setBookingSuccessData({
-          referenceCode: confirmedRef,
-          status: 'Inquiry Registered',
-          dbPersisted: false,
-          message: 'Booking request validated and registered with MVR Executive Coordination Desk.'
-        });
       } else {
-        setBookingError(data?.error || 'Unable to complete booking. Please review your details.');
+        if (response.status === 409) {
+          window.dispatchEvent(new CustomEvent('mvr-availability-updated', {
+            detail: { type: 'slot_conflict', date: formData.eventDate }
+          }));
+        }
+        setBookingError(data?.error || 'Unable to complete booking. Please verify availability and your details.');
       }
     } catch {
-      // Offline / network fallback: register inquiry client-side
-      const fallbackRef = `MVR-BK-${formData.eventDate.replace(/-/g, '')}-${Math.floor(1000 + Math.random() * 9000)}`;
-      try {
-        const storedInquiries = JSON.parse(localStorage.getItem('mvr_booking_inquiries') || '[]');
-        const fallbackInquiry = {
-          referenceCode: fallbackRef,
-          serviceType: formData.serviceType,
-          eventDate: formData.eventDate,
-          preferredSlot: formData.preferredSlot,
-          eventFormat: formData.eventFormat,
-          audienceSize: formData.audienceSize,
-          organizerName: formData.organizerName.trim(),
-          email: formData.email.trim(),
-          phone: formData.phone.trim(),
-          organization: formData.organization.trim(),
-          city: formData.city.trim(),
-          themeNotes: combinedNotes,
-          status: 'Inquiry Registered',
-          createdAt: new Date().toISOString()
-        };
-        const updatedInquiries = [fallbackInquiry, ...storedInquiries.filter(i => i.referenceCode !== fallbackRef)].slice(0, 50);
-        localStorage.setItem('mvr_booking_inquiries', JSON.stringify(updatedInquiries));
-        window.dispatchEvent(new CustomEvent('mvr-bookings-updated', { detail: updatedInquiries }));
-      } catch (err) {
-        console.warn('Could not cache fallback booking inquiry:', err);
-      }
-      setBookingSuccessData({
-        referenceCode: fallbackRef,
-        status: 'Inquiry Registered',
-        dbPersisted: false,
-        message: 'Booking inquiry registered locally. Our speaker desk will connect with you.'
-      });
+      setBookingError('Could not connect to booking server. No booking was created — please try again.');
     } finally {
       setIsSubmitting(false);
     }
@@ -287,12 +313,11 @@ export const BookingSection = () => {
 
   const handleReset = () => {
     setFormData({
-      serviceType: 'Corporate Workshops',
-      eventDate: '2026-11-20',
+      serviceType: '',
+      eventDate: getDefaultUpcomingISTDateString(3),
       preferredSlot: 'First Slot',
       eventFormat: 'In-Person Address',
       audienceSize: '100 - 500 Attendees',
-      bookOption: 'None (Keynote / Session Only)',
       organizerName: '',
       email: '',
       phone: '',
@@ -418,11 +443,10 @@ export const BookingSection = () => {
 
       const sessionFields = [
         ['Keynote Speaker:', 'Madurai V Ramakrishnan (MVR) • Motivational Speaker'],
-        ['Requested Program:', formData.serviceType || 'Corporate Workshops'],
+        ['Event Name:', formData.serviceType || 'MVR Speaking Event'],
         ['Target Event Date:', formData.eventDate || 'N/A'],
         ['Preferred Slot:', formData.preferredSlot || 'N/A'],
         ['Format & Audience:', `${formData.eventFormat || 'In-Person'} • ${formData.audienceSize || '100 - 500 Attendees'}`],
-        ['MVR Authored Books:', formData.bookOption || 'None (Keynote / Session Only)'],
         ['Theme / Notes:', formData.themeNotes || 'Standard Keynote / Program Itinerary']
       ];
 
@@ -520,20 +544,25 @@ export const BookingSection = () => {
 
           <form className="booking-form" onSubmit={handleSubmit} noValidate>
             <div className="form-grid-layout">
-              {/* Service Selection */}
+              {/* Official Speaking Service Select */}
               <div className="form-group">
-                <label htmlFor="serviceType" className="form-label">Speaking or Workshop Service *</label>
+                <label htmlFor="serviceType" className="form-label">Speaking Service *</label>
                 <select
                   id="serviceType"
                   name="serviceType"
                   value={formData.serviceType}
                   onChange={handleChange}
-                  className="form-control"
+                  className={`form-control ${formErrors.serviceType ? 'input-error' : ''}`}
+                  required
                 >
-                  {servicesList.map((svc) => (
+                  <option value="">Select a speaking service...</option>
+                  {OFFICIAL_SERVICES.map((svc) => (
                     <option key={svc} value={svc}>{svc}</option>
                   ))}
                 </select>
+                {formErrors.serviceType && (
+                  <span className="field-error-msg">{formErrors.serviceType}</span>
+                )}
               </div>
 
               {/* Target Date with Inline Check Availability Option */}
@@ -562,7 +591,7 @@ export const BookingSection = () => {
                       setInlineAvailFeedback(null);
                     }}
                     className={`form-control ${formErrors.eventDate ? 'input-error' : ''}`}
-                    min="2026-10-22"
+                    min={todayIST}
                   />
                   <button
                     type="button"
@@ -642,20 +671,19 @@ export const BookingSection = () => {
                 </select>
               </div>
 
-              {/* Authored Book Option */}
-              <div className="form-group form-group-book-option">
-                <label htmlFor="bookOption" className="form-label">Include MVR Authored Books (Optional)</label>
-                <select
-                  id="bookOption"
-                  name="bookOption"
-                  value={formData.bookOption}
+              {/* Event City */}
+              <div className="form-group">
+                <label htmlFor="city" className="form-label">City / Destination *</label>
+                <input
+                  type="text"
+                  id="city"
+                  name="city"
+                  placeholder="e.g. Chennai, Tamil Nadu"
+                  value={formData.city}
                   onChange={handleChange}
-                  className="form-control"
-                >
-                  {bookOptionsList.map((opt) => (
-                    <option key={opt} value={opt}>{opt}</option>
-                  ))}
-                </select>
+                  className={`form-control ${formErrors.city ? 'input-error' : ''}`}
+                />
+                {formErrors.city && <span className="error-text">{formErrors.city}</span>}
               </div>
 
               {/* Organizer Name */}
@@ -716,21 +744,6 @@ export const BookingSection = () => {
                   className={`form-control ${formErrors.organization ? 'input-error' : ''}`}
                 />
                 {formErrors.organization && <span className="error-text">{formErrors.organization}</span>}
-              </div>
-
-              {/* Event City */}
-              <div className="form-group">
-                <label htmlFor="city" className="form-label">City / Destination *</label>
-                <input
-                  type="text"
-                  id="city"
-                  name="city"
-                  placeholder="e.g. Chennai, Tamil Nadu"
-                  value={formData.city}
-                  onChange={handleChange}
-                  className={`form-control ${formErrors.city ? 'input-error' : ''}`}
-                />
-                {formErrors.city && <span className="error-text">{formErrors.city}</span>}
               </div>
             </div>
 
@@ -798,7 +811,7 @@ export const BookingSection = () => {
 
                   <div className="summary-table">
                     <div className="summary-row">
-                      <span className="summary-key">Speaker / Service:</span>
+                      <span className="summary-key">Speaker / Event:</span>
                       <span className="summary-value">Madurai V Ramakrishnan &bull; {formData.serviceType}</span>
                     </div>
                     <div className="summary-row">
@@ -809,19 +822,27 @@ export const BookingSection = () => {
                       <span className="summary-key">Format &amp; Audience:</span>
                       <span className="summary-value">{formData.eventFormat} &bull; {formData.audienceSize}</span>
                     </div>
-                    {formData.bookOption && formData.bookOption !== 'None (Keynote / Session Only)' && (
-                      <div className="summary-row">
-                        <span className="summary-key">Authored Books:</span>
-                        <span className="summary-value highlight-book-value">{formData.bookOption}</span>
-                      </div>
-                    )}
                     <div className="summary-row">
                       <span className="summary-key">Coordinator Contact:</span>
                       <span className="summary-value">{formData.organizerName} ({formData.phone})</span>
                     </div>
                     <div className="summary-row">
-                      <span className="summary-key">Confirmation Sent To:</span>
-                      <span className="summary-value">{formData.email}</span>
+                      <span className="summary-key">Applicable Price:</span>
+                      <span className="summary-value">₹{bookingSuccessData.applicablePriceInr ?? 0} (Free confirmation request)</span>
+                    </div>
+                    <div className="summary-row">
+                      <span className="summary-key">Confirmation Email:</span>
+                      <span className="summary-value">
+                        {bookingSuccessData.emailDelivery
+                          ? bookingSuccessData.emailDelivery.sent
+                            ? `Sent to ${bookingSuccessData.emailDelivery.recipient}`
+                            : bookingSuccessData.emailDelivery.status === 'failed'
+                              ? `Delivery failed (${bookingSuccessData.emailDelivery.error || 'SMTP error'}) — reference saved`
+                              : bookingSuccessData.emailDelivery.message || formData.email
+                          : bookingSuccessData.dbPersisted
+                            ? formData.email
+                            : `${formData.email} (Coordinator follow-up)`}
+                      </span>
                     </div>
                     <div className="summary-row">
                       <span className="summary-key">Event City:</span>
@@ -894,8 +915,12 @@ export const BookingSection = () => {
 
                     <div className="summary-table">
                       <div className="summary-row">
-                        <span className="summary-key">Requested Service:</span>
+                        <span className="summary-key">Speaking Service:</span>
                         <span className="summary-value">{formData.serviceType}</span>
+                      </div>
+                      <div className="summary-row">
+                        <span className="summary-key">Applicable Price:</span>
+                        <span className="summary-value">₹0 (Free confirmation request)</span>
                       </div>
                       <div className="summary-row">
                         <span className="summary-key">Target Date &amp; Slot:</span>
@@ -904,10 +929,6 @@ export const BookingSection = () => {
                       <div className="summary-row">
                         <span className="summary-key">Format &amp; Audience:</span>
                         <span className="summary-value">{formData.eventFormat} &bull; {formData.audienceSize}</span>
-                      </div>
-                      <div className="summary-row">
-                        <span className="summary-key">Authored Books:</span>
-                        <span className="summary-value highlight-book-value">{formData.bookOption}</span>
                       </div>
                       <div className="summary-row">
                         <span className="summary-key">Organizer Contact:</span>

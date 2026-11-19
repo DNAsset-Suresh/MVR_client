@@ -18,6 +18,7 @@ import {
   IconCalendar,
   IconUsers
 } from './Icons';
+import { AdminAvailabilityPanel } from './AdminAvailabilityPanel';
 
 const API_BASE_URL = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_URL)
   ? import.meta.env.VITE_API_URL
@@ -47,6 +48,8 @@ export const LoginModal = ({ isOpen, onClose }) => {
 
   // Feedback state
   const [errorMessage, setErrorMessage] = useState('');
+  const [adminAuthStatus, setAdminAuthStatus] = useState(null);
+  const [isSigningInAdmin, setIsSigningInAdmin] = useState(false);
 
   // Active Session State (persisted in localStorage)
   const [submittedSession, setSubmittedSession] = useState(() => {
@@ -58,7 +61,7 @@ export const LoginModal = ({ isOpen, onClose }) => {
     }
   });
 
-  // Admin Console State: 'overview' | 'orders' | 'bookings' | 'users'
+  // Admin Console State: 'overview' | 'availability' | 'orders' | 'bookings' | 'users'
   const [adminTab, setAdminTab] = useState('overview');
   const [ordersList, setOrdersList] = useState([]);
   const [loadingOrders, setLoadingOrders] = useState(false);
@@ -164,11 +167,55 @@ export const LoginModal = ({ isOpen, onClose }) => {
     };
   }, []);
 
-  // Auto-fetch admin data when active admin session is open
+  // Auto-fetch admin auth status, validate stored server token, and load admin data when modal opens
   useEffect(() => {
+    if (!isOpen) return;
     let isCancelled = false;
-    if (submittedSession?.role === 'admin' && isOpen) {
-      const timer = setTimeout(() => {
+
+    const verifyAndFetchAdmin = async () => {
+      try {
+        const statusRes = await fetch(`${API_BASE_URL}/api/admin/auth/status`, { cache: 'no-store' });
+        if (statusRes.ok && !isCancelled) {
+          const statusData = await statusRes.json().catch(() => null);
+          if (statusData) setAdminAuthStatus(statusData);
+        }
+      } catch {
+        // Ignore transient status probe failure
+      }
+
+      if (submittedSession?.role === 'admin') {
+        const bearer = submittedSession.adminBearerToken || '';
+        if (!bearer) {
+          if (!isCancelled) {
+            setSubmittedSession(null);
+            setErrorMessage('Administrator session requires server authentication. Please sign in with verified admin credentials.');
+            try {
+              localStorage.removeItem('mvr_auth_session');
+              window.dispatchEvent(new CustomEvent('mvr-auth-changed', { detail: null }));
+            } catch {}
+          }
+          return;
+        }
+
+        try {
+          const verifyRes = await fetch(`${API_BASE_URL}/api/admin/session`, {
+            headers: { Authorization: `Bearer ${bearer}` },
+            cache: 'no-store'
+          });
+          if (!verifyRes.ok && !isCancelled) {
+            const errData = await verifyRes.json().catch(() => null);
+            setSubmittedSession(null);
+            setErrorMessage(errData?.error || 'Administrator session expired or invalid. Please sign in again.');
+            try {
+              localStorage.removeItem('mvr_auth_session');
+              window.dispatchEvent(new CustomEvent('mvr-auth-changed', { detail: null }));
+            } catch {}
+            return;
+          }
+        } catch {
+          // Allow telemetry check cleanly if transient network error
+        }
+
         if (!isCancelled) {
           fetchOrders();
           fetchTelemetry();
@@ -179,12 +226,13 @@ export const LoginModal = ({ isOpen, onClose }) => {
             if (storedBookings) setBookingsList(JSON.parse(storedBookings));
           } catch {}
         }
-      }, 50);
-      return () => {
-        isCancelled = true;
-        clearTimeout(timer);
-      };
-    }
+      }
+    };
+
+    verifyAndFetchAdmin();
+    return () => {
+      isCancelled = true;
+    };
   }, [submittedSession, isOpen, fetchOrders, fetchTelemetry]);
 
   const handleClose = useCallback(() => {
@@ -217,33 +265,6 @@ export const LoginModal = ({ isOpen, onClose }) => {
       setRole('user');
       setEmail('user@inspireup.com');
       setPassword('UserDemo#2026');
-    } else {
-      setRole('admin');
-      setEmail('admin@inspireup.com');
-      setPassword('AdminMaster#2026');
-      setAdminPin('987654');
-    }
-  };
-
-  const handleInstantAdminLogin = () => {
-    setErrorMessage('');
-    setRole('admin');
-    setAuthMode('login');
-    const session = {
-      role: 'admin',
-      name: 'Root Administrator',
-      email: 'admin@inspireup.com',
-      organization: 'InspireUp & MVR Executive Bureau',
-      accountType: 'Root System Security Clearance',
-      authTimestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
-      sessionToken: 'SEC-ADM-' + Math.random().toString(36).substring(2, 9).toUpperCase(),
-    };
-    setSubmittedSession(session);
-    try {
-      localStorage.setItem('mvr_auth_session', JSON.stringify(session));
-      window.dispatchEvent(new CustomEvent('mvr-auth-changed', { detail: session }));
-    } catch (err) {
-      console.warn('Could not persist session:', err);
     }
   };
 
@@ -287,7 +308,7 @@ export const LoginModal = ({ isOpen, onClose }) => {
   };
 
   // Sign In Form Submission
-  const handleLoginSubmit = (e) => {
+  const handleLoginSubmit = async (e) => {
     e.preventDefault();
     setErrorMessage('');
 
@@ -297,77 +318,51 @@ export const LoginModal = ({ isOpen, onClose }) => {
     }
 
     if (role === 'admin') {
-      const cleanInput = email.trim().toLowerCase();
-      const cleanPass = password.trim();
-      const cleanPin = adminPin.trim();
-
-      if (!cleanPin) {
-        setErrorMessage('Admin authentication requires a 6-digit security PIN (Demo PIN: 987654).');
-        return;
-      }
-
-      // Valid Admin Usernames / Emails
-      const validAdminUsers = [
-        'admin@inspireup.com',
-        'admin@mvr.com',
-        'admin@mvr.org',
-        'admin',
-        'administrator',
-        'admin_root',
-        'mvr@inspireup.com',
-        'mvr'
-      ];
-
-      // Valid Admin Passwords
-      const validAdminPasswords = [
-        'AdminMaster#2026',
-        'admin123',
-        'admin',
-        'Admin@2026',
-        'MVR@2026',
-        'Password#2026'
-      ];
-
-      // Valid 2FA PINs
-      const validAdminPins = [
-        '987654',
-        '123456',
-        '000000',
-        '112233',
-        '2026'
-      ];
-
-      const isUserMatch = validAdminUsers.includes(cleanInput) || cleanInput.startsWith('admin');
-      const isPassMatch = validAdminPasswords.includes(cleanPass) || cleanPass.toLowerCase() === 'admin' || cleanPass === 'AdminMaster#2026';
-      const isPinMatch = validAdminPins.includes(cleanPin) || (/^\d{4,6}$/.test(cleanPin));
-
-      if (!isUserMatch || !isPassMatch) {
-        setErrorMessage('Invalid Administrator credentials. Correct Login: Username: "admin@inspireup.com" (or "admin") | Password: "AdminMaster#2026" | PIN: "987654". Or click "Demo Admin" for 1-click test fill.');
-        return;
-      }
-
-      if (!isPinMatch) {
-        setErrorMessage('Invalid Security PIN. Please enter a valid 4 to 6 digit security PIN (Demo: 987654).');
-        return;
-      }
-
-      // Successfully authenticate Admin
-      const session = {
-        role: 'admin',
-        name: 'Root Administrator',
-        email: cleanInput.includes('@') ? cleanInput : `${cleanInput}@inspireup.com`,
-        organization: 'InspireUp & MVR Executive Bureau',
-        accountType: 'Root System Security Clearance',
-        authTimestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
-        sessionToken: 'SEC-ADM-' + Math.random().toString(36).substring(2, 9).toUpperCase(),
-      };
-
-      setSubmittedSession(session);
+      setIsSigningInAdmin(true);
       try {
-        localStorage.setItem('mvr_auth_session', JSON.stringify(session));
-        window.dispatchEvent(new CustomEvent('mvr-auth-changed', { detail: session }));
-      } catch (err) {
-        console.warn('Could not persist session:', err);
+        const res = await fetch(`${API_BASE_URL}/api/admin/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: email.trim(),
+            password,
+            pin: adminPin.trim()
+          })
+        });
+        const data = await res.json().catch(() => null);
+
+        if (!res.ok || !data?.success || !data?.token) {
+          setErrorMessage(
+            data?.error ||
+              'Server administrator authentication failed. Verify server credentials and backend availability.'
+          );
+          return;
+        }
+
+        const session = {
+          role: 'admin',
+          name: data.admin?.name || 'MVR Admin Desk',
+          email: data.admin?.email || email.trim().toLowerCase(),
+          organization: 'InspireUp & MVR Executive Bureau',
+          accountType: 'Server-Verified Administrator Clearance',
+          authTimestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+          sessionToken: 'VERIFIED-ADM-' + data.token.slice(0, 10),
+          adminBearerToken: data.token,
+          expiresAt: data.expiresAt
+        };
+
+        setSubmittedSession(session);
+        setAdminTab('availability');
+        try {
+          localStorage.setItem('mvr_auth_session', JSON.stringify(session));
+          window.dispatchEvent(new CustomEvent('mvr-auth-changed', { detail: session }));
+        } catch (err) {
+          console.warn('Could not persist session:', err);
+        }
+      } catch {
+        setErrorMessage('Could not reach backend authentication server to verify administrator credentials.');
+      } finally {
+        setIsSigningInAdmin(false);
       }
       return;
     }
@@ -625,17 +620,17 @@ export const LoginModal = ({ isOpen, onClose }) => {
               : 'User Portal Login'}
           </h3>
 
-          <p className="login-subtitle">
-            {submittedSession
-              ? (submittedSession.role === 'admin'
-                  ? 'Authorized administrator session active with real-time bookstore management and booking audit access.'
-                  : `Signed in as ${submittedSession.email}. Access personalized speaking itineraries and bookstore orders.`)
-              : authMode === 'register'
-              ? 'Join InspireUp to book speaking sessions, receive official confirmation vouchers, and track book orders.'
-              : role === 'admin'
-              ? 'Authorized personnel only. Access calendar management, booking approvals, and system telemetry.'
-              : 'Sign in to access event bookings, check real-time availability, and view voice assistant sessions.'}
-          </p>
+          {submittedSession ? (
+            <p className="login-subtitle">
+              {submittedSession.role === 'admin'
+                ? 'Authorized administrator session active with real-time bookstore management and booking audit access.'
+                : `Signed in as ${submittedSession.email}. Access personalized speaking itineraries and bookstore orders.`}
+            </p>
+          ) : authMode === 'register' ? (
+            <p className="login-subtitle">
+              Join InspireUp to book speaking sessions, receive official confirmation vouchers, and track book orders.
+            </p>
+          ) : null}
 
           {/* User vs Admin Role Switcher Tabs (Sign In mode only) */}
           {!submittedSession && authMode === 'login' && (
@@ -664,28 +659,21 @@ export const LoginModal = ({ isOpen, onClose }) => {
                 </button>
               </div>
 
-              {/* Quick Demo Credentials Bar */}
-              <div className="login-quick-demo-bar">
-                <span className="quick-demo-label">1-Click Test:</span>
-                <button
-                  type="button"
-                  className={`btn-quick-fill ${role === 'user' ? 'btn-quick-fill-active' : ''}`}
-                  onClick={() => handleQuickFillDemo('user')}
-                  title="Auto-fill verified User test credentials"
-                >
-                  <IconUser size={12} />
-                  <span>Demo User</span>
-                </button>
-                <button
-                  type="button"
-                  className={`btn-quick-fill ${role === 'admin' ? 'btn-quick-fill-active' : ''}`}
-                  onClick={() => handleQuickFillDemo('admin')}
-                  title="Auto-fill verified Administrator test credentials"
-                >
-                  <IconShield size={12} />
-                  <span>Demo Admin</span>
-                </button>
-              </div>
+              {/* Quick Demo Credentials Bar (User Demo only; Admin requires server auth) */}
+              {role === 'user' && (
+                <div className="login-quick-demo-bar">
+                  <span className="quick-demo-label">1-Click Test:</span>
+                  <button
+                    type="button"
+                    className="btn-quick-fill btn-quick-fill-active"
+                    onClick={() => handleQuickFillDemo('user')}
+                    title="Auto-fill User demo credentials"
+                  >
+                    <IconUser size={12} />
+                    <span>Demo User</span>
+                  </button>
+                </div>
+              )}
             </>
           )}
         </div>
@@ -734,6 +722,14 @@ export const LoginModal = ({ isOpen, onClose }) => {
                 </button>
                 <button
                   type="button"
+                  className={`btn-subtab ${adminTab === 'availability' ? 'active' : ''}`}
+                  onClick={() => setAdminTab('availability')}
+                >
+                  <IconCalendar size={14} />
+                  <span>Availability Controls</span>
+                </button>
+                <button
+                  type="button"
                   className={`btn-subtab ${adminTab === 'orders' ? 'active' : ''}`}
                   onClick={() => {
                     setAdminTab('orders');
@@ -762,8 +758,21 @@ export const LoginModal = ({ isOpen, onClose }) => {
               </div>
             )}
 
-            {/* TAB 1: BOOKSTORE ORDERS MANAGEMENT */}
-            {adminTab === 'orders' && submittedSession.role === 'admin' ? (
+            {/* TAB 0: ADMIN AVAILABILITY CONTROLS */}
+            {adminTab === 'availability' && submittedSession.role === 'admin' ? (
+              <AdminAvailabilityPanel
+                adminToken={submittedSession.adminBearerToken}
+                onAuthExpired={(msg) => {
+                  setSubmittedSession(null);
+                  setErrorMessage(msg || 'Administrator session expired. Please sign in again.');
+                  try {
+                    localStorage.removeItem('mvr_auth_session');
+                    window.dispatchEvent(new CustomEvent('mvr-auth-changed', { detail: null }));
+                  } catch {}
+                }}
+              />
+            ) : /* TAB 1: BOOKSTORE ORDERS MANAGEMENT */
+            adminTab === 'orders' && submittedSession.role === 'admin' ? (
               <div className="admin-orders-container">
                 <div className="admin-orders-header">
                   <div className="orders-header-title">
@@ -1348,22 +1357,13 @@ export const LoginModal = ({ isOpen, onClose }) => {
               </div>
             )}
 
-            {/* Quick 1-Click Admin Authorization Banner */}
-            {role === 'admin' && (
-              <div className="admin-quick-access-banner">
-                <div className="admin-quick-info">
-                  <span className="admin-quick-title">⚡ Instant Administrator Authorization</span>
-                  <span className="admin-quick-desc">Direct root access: <code>admin@inspireup.com</code> &bull; PIN: <code>987654</code></span>
-                </div>
-                <button
-                  type="button"
-                  className="btn btn-admin-quick-instant"
-                  onClick={handleInstantAdminLogin}
-                  title="Directly activate verified administrator session"
-                >
-                  <IconShield size={14} />
-                  <span>1-Click Sign In as Admin</span>
-                </button>
+            {/* Server Admin Authentication Notice */}
+            {role === 'admin' && adminAuthStatus && !adminAuthStatus.configured && (
+              <div className="login-error-alert" role="alert">
+                <IconAlertCircle size={16} />
+                <span>
+                  Server admin login is not configured yet (set {adminAuthStatus.missingKeys?.join(' and ') || 'ADMIN_EMAIL and ADMIN_PASSWORD'} in backend .env).
+                </span>
               </div>
             )}
 
@@ -1440,13 +1440,15 @@ export const LoginModal = ({ isOpen, onClose }) => {
               </div>
             </div>
 
-            {/* Admin-only 2FA PIN Field */}
+            {/* Admin-only 2FA PIN Field (Validated on server when ADMIN_PIN is configured) */}
             {role === 'admin' && (
               <div className="form-group admin-pin-group">
                 <div className="label-with-link">
                   <label htmlFor="login-admin-pin" className="form-label admin-pin-label">
                     <span>2FA Security Key / PIN</span>
-                    <span className="admin-pin-required-badge">Required for Admin</span>
+                    <span className="admin-pin-required-badge">
+                      {adminAuthStatus?.pinRequired ? 'Required on Server' : 'Optional unless configured'}
+                    </span>
                   </label>
                 </div>
                 <div className="input-with-icon">
@@ -1455,18 +1457,18 @@ export const LoginModal = ({ isOpen, onClose }) => {
                     type="password"
                     id="login-admin-pin"
                     className="form-control admin-pin-input"
-                    placeholder="Enter 6-digit security PIN (Demo: 987654)"
+                    placeholder="Enter server-configured security PIN"
                     maxLength={10}
                     value={adminPin}
                     onChange={(e) => {
                       setAdminPin(e.target.value);
                       if (errorMessage) setErrorMessage('');
                     }}
-                    required
+                    required={Boolean(adminAuthStatus?.pinRequired)}
                   />
                 </div>
                 <span className="admin-field-helper">
-                  Hardware token, YubiKey PIN, or Google Authenticator 6-digit code.
+                  Verified strictly on the backend when ADMIN_PIN is configured.
                 </span>
               </div>
             )}
@@ -1488,12 +1490,13 @@ export const LoginModal = ({ isOpen, onClose }) => {
             {/* Submit Button */}
             <button
               type="submit"
+              disabled={role === 'admin' && isSigningInAdmin}
               className={`btn btn-submit-login ${role === 'admin' ? 'btn-admin-submit' : 'btn-primary'}`}
             >
               {role === 'admin' ? (
                 <>
                   <IconShield size={18} />
-                  <span>Authenticate as Administrator</span>
+                  <span>{isSigningInAdmin ? 'Verifying on Server...' : 'Authenticate as Administrator'}</span>
                 </>
               ) : (
                 <>

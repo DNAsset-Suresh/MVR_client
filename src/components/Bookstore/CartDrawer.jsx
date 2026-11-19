@@ -35,11 +35,12 @@ export const CartDrawer = ({
 
   const totalItemsCount = cartItems.reduce((acc, it) => acc + it.quantity, 0);
   const subtotal = cartItems.reduce((acc, it) => acc + it.price * it.quantity, 0);
-  const shipping = subtotal >= 500 || subtotal === 0 ? 0 : 50;
+  const hasFreeShippingCombo = cartItems.some((it) => it.id && it.id.startsWith('combo-'));
+  const shipping = subtotal >= 500 || subtotal === 0 || hasFreeShippingCombo ? 0 : 50;
   const total = subtotal + shipping;
   const freeShippingThreshold = 500;
-  const amountToFreeShipping = Math.max(0, freeShippingThreshold - subtotal);
-  const freeShippingPercent = Math.min(100, Math.round((subtotal / freeShippingThreshold) * 100));
+  const amountToFreeShipping = hasFreeShippingCombo ? 0 : Math.max(0, freeShippingThreshold - subtotal);
+  const freeShippingPercent = hasFreeShippingCombo ? 100 : Math.min(100, Math.round((subtotal / freeShippingThreshold) * 100));
 
   return (
     <div className="cart-drawer-overlay" onClick={onClose} role="dialog" aria-modal="true">

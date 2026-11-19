@@ -37,7 +37,7 @@ export const Footer = () => {
               <li><a href="#booking">Book Your Session</a></li>
               <li><a href="#availability">Speaking Calendar</a></li>
               <li><a href="#services">Speaking Services</a></li>
-              <li><a href="#media">Media &amp; Press</a></li>
+              <li><a href="#media">Media Highlights</a></li>
               <li><a href="#events">Upcoming Events</a></li>
               <li><a href="#about">About Speaker</a></li>
               <li><a href="#contact">Contact Desk</a></li>
@@ -61,13 +61,13 @@ export const Footer = () => {
           <div className="footer-links-col">
             <h4 className="footer-col-title">Direct Contact</h4>
             <p className="footer-contact-item">
-              <strong>Email:</strong> inquiry@inspireup.com
+              <strong>Email:</strong> <a href="mailto:eethalentertainers@gmail.com" style={{ color: 'inherit', textDecoration: 'none' }}>eethalentertainers@gmail.com</a>
             </p>
             <p className="footer-contact-item">
-              <strong>Booking Desk:</strong> +91 (0) 44 2000 0000
+              <strong>Booking Desk:</strong> <a href="tel:+919751815145" style={{ color: 'inherit', textDecoration: 'none' }}>+91 9751815145</a>
             </p>
             <p className="footer-contact-item">
-              <strong>Location:</strong> Chennai &amp; Bengaluru, India
+              <strong>Location:</strong> Chennai &amp; Madurai
             </p>
             <div className="footer-policy-links">
               <a href="#contact">Terms &amp; Policies</a>

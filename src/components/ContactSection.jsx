@@ -33,29 +33,29 @@ export const ContactSection = () => {
   const contactCards = [
     {
       icon: IconMail,
-      title: 'Email Desk (Placeholder)',
-      value: 'inquiry@inspireup.com',
+      title: 'Email Desk',
+      value: 'eethalentertainers@gmail.com',
       note: 'Monitored daily for speaking proposals',
-      link: 'mailto:inquiry@inspireup.com'
+      link: 'mailto:eethalentertainers@gmail.com'
     },
     {
       icon: IconPhone,
-      title: 'Booking Line (Placeholder)',
-      value: '+91 (0) 44 2000 0000',
-      note: 'Available Mon - Fri, 9 AM - 6 PM IST',
-      link: 'tel:+914420000000'
+      title: 'Booking Line',
+      value: '+91 9751815145',
+      note: '',
+      link: 'tel:+919751815145'
     },
     {
       icon: IconMapPin,
-      title: 'Base Office (Representation)',
-      value: 'Chennai & Bengaluru, India',
-      note: 'Available for pan-India & global travel',
+      title: 'Location',
+      value: 'Chennai & Madurai',
+      note: '',
       link: '#contact'
     }
   ];
 
   return (
-    <section id="contact" className="contact-section">
+    <section id="contact" className="contact-section" draggable="false" onDragStart={(e) => e.preventDefault()}>
       <div className="container">
         <div className="section-header">
           <span className="section-tag">Contact Section</span>
@@ -77,21 +77,37 @@ export const ContactSection = () => {
               {contactCards.map((c, idx) => {
                 const Icon = c.icon;
                 return (
-                  <div key={idx} className="contact-card-item">
-                    <div className="contact-card-icon">
+                  <div
+                    key={idx}
+                    className="contact-card-item"
+                    draggable="false"
+                    onDragStart={(e) => e.preventDefault()}
+                  >
+                    <div className="contact-card-icon" draggable="false">
                       <Icon size={22} />
                     </div>
                     <div className="contact-card-details">
                       <div className="contact-card-title">{c.title}</div>
-                      <a href={c.link} className="contact-card-value">{c.value}</a>
-                      <div className="contact-card-note">{c.note}</div>
+                      {c.link && c.link !== '#contact' ? (
+                        <a
+                          href={c.link}
+                          className="contact-card-value"
+                          draggable="false"
+                          onDragStart={(e) => e.preventDefault()}
+                        >
+                          {c.value}
+                        </a>
+                      ) : (
+                        <span className="contact-card-value" style={{ cursor: 'default' }}>{c.value}</span>
+                      )}
+                      {c.note ? <div className="contact-card-note">{c.note}</div> : null}
                     </div>
                   </div>
                 );
               })}
             </div>
 
-            <div className="contact-disclaimer-card">
+            <div className="contact-disclaimer-card" draggable="false" onDragStart={(e) => e.preventDefault()}>
               <IconClock size={18} />
               <div>
                 <strong>Response Guarantee:</strong> Inquiries are reviewed by the event management desk within 24 business hours.
