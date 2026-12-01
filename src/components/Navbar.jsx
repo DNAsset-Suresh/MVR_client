@@ -28,7 +28,7 @@ export const Navbar = () => {
     const handleScroll = () => {
       setScrolled(window.scrollY > 20);
 
-      const sectionIds = ['#hero', '#services', '#bookstore', '#availability', '#booking', '#media', '#about'];
+      const sectionIds = ['#hero', '#about', '#services', '#bookstore', '#events', '#media', '#contact'];
       const scrollPos = window.scrollY + 160;
       for (let i = sectionIds.length - 1; i >= 0; i--) {
         const el = document.querySelector(sectionIds[i]);
@@ -48,12 +48,12 @@ export const Navbar = () => {
 
   const navLinks = [
     { label: 'Home', href: '#hero' },
-    { label: 'Services', href: '#services' },
-    { label: 'Book Purchase', href: '#bookstore', highlight: true },
-    { label: 'Availability', href: '#availability' },
-    { label: 'Booking', href: '#booking' },
-    { label: 'Media', href: '#media' },
     { label: 'About', href: '#about' },
+    { label: 'Services', href: '#services' },
+    { label: 'Books', href: '#bookstore', highlight: true },
+    { label: 'Events', href: '#events' },
+    { label: 'Media', href: '#media' },
+    { label: 'Contact', href: '#contact' },
   ];
 
   const handleLinkClick = () => {
@@ -118,8 +118,8 @@ export const Navbar = () => {
               {userSession && <span className={`nav-online-dot ${userSession.role === 'admin' ? 'admin-online-dot' : ''}`} aria-hidden="true" />}
             </button>
 
-            <a href="#contact" className="btn btn-pill-nav">
-              Contact Now
+            <a href="#booking" className="btn btn-pill-nav">
+              Book a Session
             </a>
 
             {/* Mobile Menu Button */}
@@ -173,11 +173,11 @@ export const Navbar = () => {
               {userSession && <span className={`nav-online-dot ${userSession.role === 'admin' ? 'admin-online-dot' : ''}`} aria-hidden="true" />}
             </button>
             <a
-              href="#contact"
+              href="#booking"
               className="btn btn-primary mobile-cta-btn"
               onClick={handleLinkClick}
             >
-              Contact Now
+              Book a Session
             </a>
           </div>
         </div>

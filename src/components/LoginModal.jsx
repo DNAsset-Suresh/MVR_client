@@ -192,7 +192,7 @@ export const LoginModal = ({ isOpen, onClose }) => {
             try {
               localStorage.removeItem('mvr_auth_session');
               window.dispatchEvent(new CustomEvent('mvr-auth-changed', { detail: null }));
-            } catch {}
+            } catch { }
           }
           return;
         }
@@ -209,7 +209,7 @@ export const LoginModal = ({ isOpen, onClose }) => {
             try {
               localStorage.removeItem('mvr_auth_session');
               window.dispatchEvent(new CustomEvent('mvr-auth-changed', { detail: null }));
-            } catch {}
+            } catch { }
             return;
           }
         } catch {
@@ -224,7 +224,7 @@ export const LoginModal = ({ isOpen, onClose }) => {
             if (storedUsers) setUsersList(JSON.parse(storedUsers));
             const storedBookings = localStorage.getItem('mvr_booking_inquiries');
             if (storedBookings) setBookingsList(JSON.parse(storedBookings));
-          } catch {}
+          } catch { }
         }
       }
     };
@@ -281,7 +281,7 @@ export const LoginModal = ({ isOpen, onClose }) => {
     setBookingsList(updated);
     try {
       localStorage.setItem('mvr_booking_inquiries', JSON.stringify(updated));
-    } catch {}
+    } catch { }
   };
 
   const handleCreateSampleOrder = () => {
@@ -334,7 +334,7 @@ export const LoginModal = ({ isOpen, onClose }) => {
         if (!res.ok || !data?.success || !data?.token) {
           setErrorMessage(
             data?.error ||
-              'Server administrator authentication failed. Verify server credentials and backend availability.'
+            'Server administrator authentication failed. Verify server credentials and backend availability.'
           );
           return;
         }
@@ -614,10 +614,10 @@ export const LoginModal = ({ isOpen, onClose }) => {
             {submittedSession
               ? (submittedSession.role === 'admin' ? 'Administrator Clearance' : `Welcome, ${submittedSession.name || 'Member'}`)
               : authMode === 'register'
-              ? 'Create Your Account'
-              : role === 'admin'
-              ? 'Administrator Login'
-              : 'User Portal Login'}
+                ? 'Create Your Account'
+                : role === 'admin'
+                  ? 'Administrator Login'
+                  : 'User Portal Login'}
           </h3>
 
           {submittedSession ? (
@@ -625,10 +625,6 @@ export const LoginModal = ({ isOpen, onClose }) => {
               {submittedSession.role === 'admin'
                 ? 'Authorized administrator session active with real-time bookstore management and booking audit access.'
                 : `Signed in as ${submittedSession.email}. Access personalized speaking itineraries and bookstore orders.`}
-            </p>
-          ) : authMode === 'register' ? (
-            <p className="login-subtitle">
-              Join InspireUp to book speaking sessions, receive official confirmation vouchers, and track book orders.
             </p>
           ) : null}
 
@@ -691,8 +687,8 @@ export const LoginModal = ({ isOpen, onClose }) => {
               {submittedSession.isNewAccount
                 ? '🎉 Account Created & Activated'
                 : submittedSession.role === 'admin'
-                ? 'Root Administrator Clearance'
-                : 'Verified User Account'}
+                  ? 'Root Administrator Clearance'
+                  : 'Verified User Account'}
             </div>
 
             <h4 className="success-welcome-heading">
@@ -768,389 +764,389 @@ export const LoginModal = ({ isOpen, onClose }) => {
                   try {
                     localStorage.removeItem('mvr_auth_session');
                     window.dispatchEvent(new CustomEvent('mvr-auth-changed', { detail: null }));
-                  } catch {}
+                  } catch { }
                 }}
               />
             ) : /* TAB 1: BOOKSTORE ORDERS MANAGEMENT */
-            adminTab === 'orders' && submittedSession.role === 'admin' ? (
-              <div className="admin-orders-container">
-                <div className="admin-orders-header">
-                  <div className="orders-header-title">
-                    <IconTruck size={18} className="orders-header-icon" />
-                    <span>Customer Book Purchases ({ordersList.length})</span>
-                  </div>
-                  <div className="orders-header-actions">
-                    <button
-                      type="button"
-                      className="btn btn-refresh-orders"
-                      onClick={fetchOrders}
-                      disabled={loadingOrders}
-                      title="Refresh orders from server"
-                    >
-                      {loadingOrders ? 'Loading...' : '↻ Refresh Orders'}
-                    </button>
-                    {ordersList.length === 0 && (
+              adminTab === 'orders' && submittedSession.role === 'admin' ? (
+                <div className="admin-orders-container">
+                  <div className="admin-orders-header">
+                    <div className="orders-header-title">
+                      <IconTruck size={18} className="orders-header-icon" />
+                      <span>Customer Book Purchases ({ordersList.length})</span>
+                    </div>
+                    <div className="orders-header-actions">
                       <button
                         type="button"
-                        className="btn btn-sample-order"
-                        onClick={handleCreateSampleOrder}
-                        title="Add a sample verified order for testing"
+                        className="btn btn-refresh-orders"
+                        onClick={fetchOrders}
+                        disabled={loadingOrders}
+                        title="Refresh orders from server"
                       >
-                        + Add Test Order
+                        {loadingOrders ? 'Loading...' : '↻ Refresh Orders'}
                       </button>
-                    )}
-                  </div>
-                </div>
-
-                {ordersError && (
-                  <div className="login-error-alert" role="alert">
-                    <IconAlertCircle size={16} />
-                    <span>{ordersError}</span>
-                  </div>
-                )}
-
-                {/* Orders Search Filter */}
-                <div className="orders-search-wrapper">
-                  <IconSearch size={15} />
-                  <input
-                    type="text"
-                    className="orders-search-input"
-                    placeholder="Search orders by customer name, order number, email, or city..."
-                    value={orderSearchQuery}
-                    onChange={(e) => setOrderSearchQuery(e.target.value)}
-                  />
-                </div>
-
-                {/* Orders List Content */}
-                {loadingOrders ? (
-                  <div className="orders-loading-state">
-                    <div className="orders-spinner" />
-                    <p>Fetching real-time orders from PostgreSQL database...</p>
-                  </div>
-                ) : ordersList.length === 0 ? (
-                  <div className="orders-empty-state">
-                    <p>No customer book orders recorded in server database yet.</p>
-                    <small>Orders submitted via the bookstore will appear here in real-time.</small>
-                    <div style={{ marginTop: '10px' }}>
-                      <button
-                        type="button"
-                        className="btn btn-sample-order"
-                        onClick={handleCreateSampleOrder}
-                      >
-                        + Generate Sample Test Order
-                      </button>
+                      {ordersList.length === 0 && (
+                        <button
+                          type="button"
+                          className="btn btn-sample-order"
+                          onClick={handleCreateSampleOrder}
+                          title="Add a sample verified order for testing"
+                        >
+                          + Add Test Order
+                        </button>
+                      )}
                     </div>
                   </div>
-                ) : (
-                  <div className="admin-orders-scroll-list">
-                    {ordersList
-                      .filter((ord) => {
-                        const q = orderSearchQuery.toLowerCase().trim();
-                        if (!q) return true;
-                        return (
-                          (ord.order_number && ord.order_number.toLowerCase().includes(q)) ||
-                          (ord.customer_name && ord.customer_name.toLowerCase().includes(q)) ||
-                          (ord.email && ord.email.toLowerCase().includes(q)) ||
-                          (ord.city && ord.city.toLowerCase().includes(q))
-                        );
-                      })
-                      .map((ord) => {
-                        const items = Array.isArray(ord.items)
-                          ? ord.items
-                          : typeof ord.items === 'string'
-                          ? JSON.parse(ord.items || '[]')
-                          : [];
 
-                        return (
-                          <div key={ord.order_number || ord.id} className="admin-order-card">
-                            <div className="admin-order-top">
-                              <span className="admin-order-number">{ord.order_number}</span>
-                              <div className="admin-order-badges">
-                                <span className={`order-status-badge ${ord.payment_status === 'paid' ? 'badge-paid' : 'badge-pending'}`}>
-                                  {ord.payment_status === 'paid' ? '✓ PAID' : 'PENDING'}
-                                </span>
-                                <span className="order-fulfillment-badge">
-                                  {ord.fulfillment_status || 'placed'}
-                                </span>
-                              </div>
-                            </div>
+                  {ordersError && (
+                    <div className="login-error-alert" role="alert">
+                      <IconAlertCircle size={16} />
+                      <span>{ordersError}</span>
+                    </div>
+                  )}
 
-                            <div className="admin-order-customer-row">
-                              <div>
-                                <strong>{ord.customer_name}</strong> &bull; {ord.phone}
-                                <div className="admin-order-email">{ord.email}</div>
-                              </div>
-                              <div className="admin-order-total-badge">
-                                ₹{ord.total_amount}
-                              </div>
-                            </div>
-
-                            <div className="admin-order-address">
-                              📍 {ord.shipping_address}, {ord.city}, {ord.state} - {ord.pincode}
-                            </div>
-
-                            <div className="admin-order-items-snippet">
-                              <strong>Items:</strong>{' '}
-                              {items.map((it, idx) => (
-                                <span key={idx} className="item-token">
-                                  {it.title} (x{it.quantity})
-                                </span>
-                              ))}
-                            </div>
-
-                            <div className="admin-order-footer">
-                              <span className="order-timestamp">
-                                Ordered: {new Date(ord.created_at).toLocaleString()}
-                              </span>
-                              {ord.payment_id && (
-                                <span className="order-payid code-font">
-                                  Txn: {ord.payment_id}
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })}
+                  {/* Orders Search Filter */}
+                  <div className="orders-search-wrapper">
+                    <IconSearch size={15} />
+                    <input
+                      type="text"
+                      className="orders-search-input"
+                      placeholder="Search orders by customer name, order number, email, or city..."
+                      value={orderSearchQuery}
+                      onChange={(e) => setOrderSearchQuery(e.target.value)}
+                    />
                   </div>
-                )}
-              </div>
-            ) : adminTab === 'bookings' && submittedSession.role === 'admin' ? (
-              /* TAB 2: SPEAKING INQUIRIES & BOOKING AUDIT */
-              <div className="admin-orders-container admin-bookings-container">
-                <div className="admin-orders-header">
-                  <div className="orders-header-title">
-                    <IconCalendar size={18} className="orders-header-icon" />
-                    <span>Speaking Engagements &amp; Inquiries ({bookingsList.length})</span>
-                  </div>
-                </div>
 
-                {/* Booking Search Filter */}
-                <div className="orders-search-wrapper">
-                  <IconSearch size={15} />
-                  <input
-                    type="text"
-                    className="orders-search-input"
-                    placeholder="Search by reference code, organization, coordinator, or city..."
-                    value={bookingSearchQuery}
-                    onChange={(e) => setBookingSearchQuery(e.target.value)}
-                  />
-                </div>
-
-                <div className="admin-orders-scroll-list">
-                  {bookingsList
-                    .filter((bk) => {
-                      const q = bookingSearchQuery.toLowerCase().trim();
-                      if (!q) return true;
-                      return (
-                        (bk.referenceCode && bk.referenceCode.toLowerCase().includes(q)) ||
-                        (bk.organization && bk.organization.toLowerCase().includes(q)) ||
-                        (bk.organizerName && bk.organizerName.toLowerCase().includes(q)) ||
-                        (bk.email && bk.email.toLowerCase().includes(q)) ||
-                        (bk.city && bk.city.toLowerCase().includes(q))
-                      );
-                    })
-                    .map((bk) => (
-                      <div key={bk.referenceCode} className="admin-order-card admin-booking-card">
-                        <div className="admin-order-top">
-                          <span className="admin-order-number">{bk.referenceCode}</span>
-                          <button
-                            type="button"
-                            className={`order-status-badge ${bk.status === 'Confirmed' ? 'badge-paid' : 'badge-pending'} btn-toggle-status`}
-                            onClick={() => handleToggleBookingStatus(bk.referenceCode)}
-                            title="Click to toggle status between Confirmed and In Review"
-                          >
-                            {bk.status === 'Confirmed' ? '✓ CONFIRMED' : '⏳ IN REVIEW'}
-                          </button>
-                        </div>
-
-                        <div className="admin-order-customer-row">
-                          <div>
-                            <strong>{bk.organization}</strong>
-                            <div className="admin-booking-sub">
-                              Coordinator: <strong>{bk.organizerName}</strong> &bull; {bk.phone} &bull; {bk.email}
-                            </div>
-                          </div>
-                          <span className="admin-booking-city-pill">📍 {bk.city}</span>
-                        </div>
-
-                        <div className="admin-booking-specs">
-                          <div className="spec-item">
-                            <span className="spec-label">Service:</span>
-                            <span className="spec-val">{bk.serviceType}</span>
-                          </div>
-                          <div className="spec-item">
-                            <span className="spec-label">Date &amp; Slot:</span>
-                            <span className="spec-val">{bk.eventDate} ({bk.preferredSlot})</span>
-                          </div>
-                          <div className="spec-item">
-                            <span className="spec-label">Audience:</span>
-                            <span className="spec-val">{bk.audienceSize} &bull; {bk.eventFormat}</span>
-                          </div>
-                        </div>
-
-                        {bk.themeNotes && (
-                          <div className="admin-booking-notes">
-                            <strong>Session Focus:</strong> {bk.themeNotes}
-                          </div>
-                        )}
-
-                        <div className="admin-order-footer">
-                          <span className="order-timestamp">
-                            Registered: {new Date(bk.createdAt).toLocaleDateString()} at {new Date(bk.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                          </span>
-                          <span className="booking-desk-note">Desk: Executive Coordination</span>
-                        </div>
+                  {/* Orders List Content */}
+                  {loadingOrders ? (
+                    <div className="orders-loading-state">
+                      <div className="orders-spinner" />
+                      <p>Fetching real-time orders from PostgreSQL database...</p>
+                    </div>
+                  ) : ordersList.length === 0 ? (
+                    <div className="orders-empty-state">
+                      <p>No customer book orders recorded in server database yet.</p>
+                      <small>Orders submitted via the bookstore will appear here in real-time.</small>
+                      <div style={{ marginTop: '10px' }}>
+                        <button
+                          type="button"
+                          className="btn btn-sample-order"
+                          onClick={handleCreateSampleOrder}
+                        >
+                          + Generate Sample Test Order
+                        </button>
                       </div>
-                    ))}
-                </div>
-              </div>
-            ) : adminTab === 'users' && submittedSession.role === 'admin' ? (
-              /* TAB 3: REGISTERED MEMBERS DIRECTORY */
-              <div className="admin-orders-container admin-users-container">
-                <div className="admin-orders-header">
-                  <div className="orders-header-title">
-                    <IconUsers size={18} className="orders-header-icon" />
-                    <span>Registered Portal Members ({usersList.length})</span>
-                  </div>
-                </div>
+                    </div>
+                  ) : (
+                    <div className="admin-orders-scroll-list">
+                      {ordersList
+                        .filter((ord) => {
+                          const q = orderSearchQuery.toLowerCase().trim();
+                          if (!q) return true;
+                          return (
+                            (ord.order_number && ord.order_number.toLowerCase().includes(q)) ||
+                            (ord.customer_name && ord.customer_name.toLowerCase().includes(q)) ||
+                            (ord.email && ord.email.toLowerCase().includes(q)) ||
+                            (ord.city && ord.city.toLowerCase().includes(q))
+                          );
+                        })
+                        .map((ord) => {
+                          const items = Array.isArray(ord.items)
+                            ? ord.items
+                            : typeof ord.items === 'string'
+                              ? JSON.parse(ord.items || '[]')
+                              : [];
 
-                {/* Users Search Filter */}
-                <div className="orders-search-wrapper">
-                  <IconSearch size={15} />
-                  <input
-                    type="text"
-                    className="orders-search-input"
-                    placeholder="Search members by name, email, or organization..."
-                    value={userSearchQuery}
-                    onChange={(e) => setUserSearchQuery(e.target.value)}
-                  />
-                </div>
+                          return (
+                            <div key={ord.order_number || ord.id} className="admin-order-card">
+                              <div className="admin-order-top">
+                                <span className="admin-order-number">{ord.order_number}</span>
+                                <div className="admin-order-badges">
+                                  <span className={`order-status-badge ${ord.payment_status === 'paid' ? 'badge-paid' : 'badge-pending'}`}>
+                                    {ord.payment_status === 'paid' ? '✓ PAID' : 'PENDING'}
+                                  </span>
+                                  <span className="order-fulfillment-badge">
+                                    {ord.fulfillment_status || 'placed'}
+                                  </span>
+                                </div>
+                              </div>
 
-                {usersList.length === 0 ? (
-                  <div className="orders-empty-state">
-                    <p>No new member accounts registered yet.</p>
-                    <small>Members who sign up using the "Create Account" option will appear here.</small>
+                              <div className="admin-order-customer-row">
+                                <div>
+                                  <strong>{ord.customer_name}</strong> &bull; {ord.phone}
+                                  <div className="admin-order-email">{ord.email}</div>
+                                </div>
+                                <div className="admin-order-total-badge">
+                                  ₹{ord.total_amount}
+                                </div>
+                              </div>
+
+                              <div className="admin-order-address">
+                                📍 {ord.shipping_address}, {ord.city}, {ord.state} - {ord.pincode}
+                              </div>
+
+                              <div className="admin-order-items-snippet">
+                                <strong>Items:</strong>{' '}
+                                {items.map((it, idx) => (
+                                  <span key={idx} className="item-token">
+                                    {it.title} (x{it.quantity})
+                                  </span>
+                                ))}
+                              </div>
+
+                              <div className="admin-order-footer">
+                                <span className="order-timestamp">
+                                  Ordered: {new Date(ord.created_at).toLocaleString()}
+                                </span>
+                                {ord.payment_id && (
+                                  <span className="order-payid code-font">
+                                    Txn: {ord.payment_id}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                    </div>
+                  )}
+                </div>
+              ) : adminTab === 'bookings' && submittedSession.role === 'admin' ? (
+                /* TAB 2: SPEAKING INQUIRIES & BOOKING AUDIT */
+                <div className="admin-orders-container admin-bookings-container">
+                  <div className="admin-orders-header">
+                    <div className="orders-header-title">
+                      <IconCalendar size={18} className="orders-header-icon" />
+                      <span>Speaking Engagements &amp; Inquiries ({bookingsList.length})</span>
+                    </div>
                   </div>
-                ) : (
+
+                  {/* Booking Search Filter */}
+                  <div className="orders-search-wrapper">
+                    <IconSearch size={15} />
+                    <input
+                      type="text"
+                      className="orders-search-input"
+                      placeholder="Search by reference code, organization, coordinator, or city..."
+                      value={bookingSearchQuery}
+                      onChange={(e) => setBookingSearchQuery(e.target.value)}
+                    />
+                  </div>
+
                   <div className="admin-orders-scroll-list">
-                    {usersList
-                      .filter((u) => {
-                        const q = userSearchQuery.toLowerCase().trim();
+                    {bookingsList
+                      .filter((bk) => {
+                        const q = bookingSearchQuery.toLowerCase().trim();
                         if (!q) return true;
                         return (
-                          (u.fullName && u.fullName.toLowerCase().includes(q)) ||
-                          (u.email && u.email.toLowerCase().includes(q)) ||
-                          (u.organization && u.organization.toLowerCase().includes(q))
+                          (bk.referenceCode && bk.referenceCode.toLowerCase().includes(q)) ||
+                          (bk.organization && bk.organization.toLowerCase().includes(q)) ||
+                          (bk.organizerName && bk.organizerName.toLowerCase().includes(q)) ||
+                          (bk.email && bk.email.toLowerCase().includes(q)) ||
+                          (bk.city && bk.city.toLowerCase().includes(q))
                         );
                       })
-                      .map((u) => (
-                        <div key={u.id || u.email} className="admin-order-card admin-user-card">
+                      .map((bk) => (
+                        <div key={bk.referenceCode} className="admin-order-card admin-booking-card">
                           <div className="admin-order-top">
-                            <span className="admin-user-name">👤 {u.fullName}</span>
-                            <span className="order-fulfillment-badge">{u.accountType}</span>
+                            <span className="admin-order-number">{bk.referenceCode}</span>
+                            <button
+                              type="button"
+                              className={`order-status-badge ${bk.status === 'Confirmed' ? 'badge-paid' : 'badge-pending'} btn-toggle-status`}
+                              onClick={() => handleToggleBookingStatus(bk.referenceCode)}
+                              title="Click to toggle status between Confirmed and In Review"
+                            >
+                              {bk.status === 'Confirmed' ? '✓ CONFIRMED' : '⏳ IN REVIEW'}
+                            </button>
                           </div>
-                          <div className="admin-user-details-row">
-                            <span>📧 {u.email}</span>
-                            {u.phone && <span>📞 {u.phone}</span>}
+
+                          <div className="admin-order-customer-row">
+                            <div>
+                              <strong>{bk.organization}</strong>
+                              <div className="admin-booking-sub">
+                                Coordinator: <strong>{bk.organizerName}</strong> &bull; {bk.phone} &bull; {bk.email}
+                              </div>
+                            </div>
+                            <span className="admin-booking-city-pill">📍 {bk.city}</span>
                           </div>
-                          <div className="admin-user-org">
-                            🏢 <strong>Organization:</strong> {u.organization || 'Independent'}
+
+                          <div className="admin-booking-specs">
+                            <div className="spec-item">
+                              <span className="spec-label">Service:</span>
+                              <span className="spec-val">{bk.serviceType}</span>
+                            </div>
+                            <div className="spec-item">
+                              <span className="spec-label">Date &amp; Slot:</span>
+                              <span className="spec-val">{bk.eventDate} ({bk.preferredSlot})</span>
+                            </div>
+                            <div className="spec-item">
+                              <span className="spec-label">Audience:</span>
+                              <span className="spec-val">{bk.audienceSize} &bull; {bk.eventFormat}</span>
+                            </div>
                           </div>
+
+                          {bk.themeNotes && (
+                            <div className="admin-booking-notes">
+                              <strong>Session Focus:</strong> {bk.themeNotes}
+                            </div>
+                          )}
+
                           <div className="admin-order-footer">
-                            <span className="order-timestamp">Joined: {new Date(u.createdAt).toLocaleDateString()}</span>
-                            <span className="code-font">{u.id}</span>
+                            <span className="order-timestamp">
+                              Registered: {new Date(bk.createdAt).toLocaleDateString()} at {new Date(bk.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                            </span>
+                            <span className="booking-desk-note">Desk: Executive Coordination</span>
                           </div>
                         </div>
                       ))}
                   </div>
-                )}
-              </div>
-            ) : (
-              /* TAB 4: SYSTEM CLEARANCE & OVERVIEW (DEFAULT) */
-              <>
-                {submittedSession.role === 'admin' && (
-                  <div className="admin-telemetry-card">
-                    <div className="telemetry-header">
-                      <span className="telemetry-title">⚡ Live System Telemetry</span>
-                      <button
-                        type="button"
-                        className="btn btn-telemetry-ping"
-                        onClick={fetchTelemetry}
-                        disabled={loadingTelemetry}
-                        title="Query backend health and PostgreSQL status"
-                      >
-                        {loadingTelemetry ? 'Querying...' : '↻ Ping System'}
-                      </button>
-                    </div>
-
-                    <div className="telemetry-grid">
-                      <div className="telemetry-stat">
-                        <span className="stat-label">Backend API:</span>
-                        <span className="stat-val stat-online">● Online (Port 5000)</span>
-                      </div>
-                      <div className="telemetry-stat">
-                        <span className="stat-label">PostgreSQL DB:</span>
-                        <span className="stat-val stat-online">
-                          {telemetry?.database?.configured ? '● Pool Connected' : '● Staging Active'}
-                        </span>
-                      </div>
-                      <div className="telemetry-stat">
-                        <span className="stat-label">AI Engine:</span>
-                        <span className="stat-val stat-online">● Gemini 2.5 Flash</span>
-                      </div>
-                      <div className="telemetry-stat">
-                        <span className="stat-label">Client Host:</span>
-                        <span className="stat-val stat-online">● Vite (Port 5173)</span>
-                      </div>
+                </div>
+              ) : adminTab === 'users' && submittedSession.role === 'admin' ? (
+                /* TAB 3: REGISTERED MEMBERS DIRECTORY */
+                <div className="admin-orders-container admin-users-container">
+                  <div className="admin-orders-header">
+                    <div className="orders-header-title">
+                      <IconUsers size={18} className="orders-header-icon" />
+                      <span>Registered Portal Members ({usersList.length})</span>
                     </div>
                   </div>
-                )}
 
-                <div className="session-meta-box">
-                  <div className="session-meta-row">
-                    <span className="session-meta-label">Session ID:</span>
-                    <span className="session-meta-value code-font">{submittedSession.sessionToken}</span>
+                  {/* Users Search Filter */}
+                  <div className="orders-search-wrapper">
+                    <IconSearch size={15} />
+                    <input
+                      type="text"
+                      className="orders-search-input"
+                      placeholder="Search members by name, email, or organization..."
+                      value={userSearchQuery}
+                      onChange={(e) => setUserSearchQuery(e.target.value)}
+                    />
                   </div>
-                  <div className="session-meta-row">
-                    <span className="session-meta-label">Account Type:</span>
-                    <span className="session-meta-value">{submittedSession.accountType || 'Standard Member'}</span>
-                  </div>
-                  <div className="session-meta-row">
-                    <span className="session-meta-label">Verified At:</span>
-                    <span className="session-meta-value">{submittedSession.authTimestamp}</span>
-                  </div>
-                  <div className="session-meta-row">
-                    <span className="session-meta-label">Portal Status:</span>
-                    <span className="session-meta-value db-status-ok">● Active &amp; Authenticated</span>
-                  </div>
-                </div>
 
-                <div className="authenticated-features-box">
-                  <span className="features-box-title">
-                    {submittedSession.role === 'admin' ? 'Active Administrative Privileges:' : 'Your Active Account Privileges:'}
-                  </span>
-                  <ul className="features-list">
-                    {submittedSession.role === 'admin' ? (
-                      <>
-                        <li>⚡ Live Speaker Calendar Override &amp; Blackout Control</li>
-                        <li>✅ Real-Time Speaking Engagements Review &amp; Approval Desk</li>
-                        <li>📦 Bookstore Orders &amp; Inventory Fulfillment Oversight</li>
-                        <li>👥 Registered Member Directory &amp; Client Access Control</li>
-                        <li>🗄️ System Telemetry, Health Diagnostics &amp; Audit Logs</li>
-                      </>
-                    ) : (
-                      <>
-                        <li>📅 Priority Speaker Session Scheduling &amp; Real-time Calendar</li>
-                        <li>📄 Instant PDF Confirmation Receipt &amp; Summary Downloads</li>
-                        <li>📚 Authored Books Purchase History &amp; Delivery Tracking</li>
-                        <li>🎙️ Multilingual AI Voice Assistant (Tamil &amp; English)</li>
-                        <li>✉️ Direct Organizer Executive Coordination Channel</li>
-                      </>
-                    )}
-                  </ul>
+                  {usersList.length === 0 ? (
+                    <div className="orders-empty-state">
+                      <p>No new member accounts registered yet.</p>
+                      <small>Members who sign up using the "Create Account" option will appear here.</small>
+                    </div>
+                  ) : (
+                    <div className="admin-orders-scroll-list">
+                      {usersList
+                        .filter((u) => {
+                          const q = userSearchQuery.toLowerCase().trim();
+                          if (!q) return true;
+                          return (
+                            (u.fullName && u.fullName.toLowerCase().includes(q)) ||
+                            (u.email && u.email.toLowerCase().includes(q)) ||
+                            (u.organization && u.organization.toLowerCase().includes(q))
+                          );
+                        })
+                        .map((u) => (
+                          <div key={u.id || u.email} className="admin-order-card admin-user-card">
+                            <div className="admin-order-top">
+                              <span className="admin-user-name">👤 {u.fullName}</span>
+                              <span className="order-fulfillment-badge">{u.accountType}</span>
+                            </div>
+                            <div className="admin-user-details-row">
+                              <span>📧 {u.email}</span>
+                              {u.phone && <span>📞 {u.phone}</span>}
+                            </div>
+                            <div className="admin-user-org">
+                              🏢 <strong>Organization:</strong> {u.organization || 'Independent'}
+                            </div>
+                            <div className="admin-order-footer">
+                              <span className="order-timestamp">Joined: {new Date(u.createdAt).toLocaleDateString()}</span>
+                              <span className="code-font">{u.id}</span>
+                            </div>
+                          </div>
+                        ))}
+                    </div>
+                  )}
                 </div>
-              </>
-            )}
+              ) : (
+                /* TAB 4: SYSTEM CLEARANCE & OVERVIEW (DEFAULT) */
+                <>
+                  {submittedSession.role === 'admin' && (
+                    <div className="admin-telemetry-card">
+                      <div className="telemetry-header">
+                        <span className="telemetry-title">⚡ Live System Telemetry</span>
+                        <button
+                          type="button"
+                          className="btn btn-telemetry-ping"
+                          onClick={fetchTelemetry}
+                          disabled={loadingTelemetry}
+                          title="Query backend health and PostgreSQL status"
+                        >
+                          {loadingTelemetry ? 'Querying...' : '↻ Ping System'}
+                        </button>
+                      </div>
+
+                      <div className="telemetry-grid">
+                        <div className="telemetry-stat">
+                          <span className="stat-label">Backend API:</span>
+                          <span className="stat-val stat-online">● Online (Port 5000)</span>
+                        </div>
+                        <div className="telemetry-stat">
+                          <span className="stat-label">PostgreSQL DB:</span>
+                          <span className="stat-val stat-online">
+                            {telemetry?.database?.configured ? '● Pool Connected' : '● Staging Active'}
+                          </span>
+                        </div>
+                        <div className="telemetry-stat">
+                          <span className="stat-label">AI Engine:</span>
+                          <span className="stat-val stat-online">● Gemini 2.5 Flash</span>
+                        </div>
+                        <div className="telemetry-stat">
+                          <span className="stat-label">Client Host:</span>
+                          <span className="stat-val stat-online">● Vite (Port 5173)</span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="session-meta-box">
+                    <div className="session-meta-row">
+                      <span className="session-meta-label">Session ID:</span>
+                      <span className="session-meta-value code-font">{submittedSession.sessionToken}</span>
+                    </div>
+                    <div className="session-meta-row">
+                      <span className="session-meta-label">Account Type:</span>
+                      <span className="session-meta-value">{submittedSession.accountType || 'Standard Member'}</span>
+                    </div>
+                    <div className="session-meta-row">
+                      <span className="session-meta-label">Verified At:</span>
+                      <span className="session-meta-value">{submittedSession.authTimestamp}</span>
+                    </div>
+                    <div className="session-meta-row">
+                      <span className="session-meta-label">Portal Status:</span>
+                      <span className="session-meta-value db-status-ok">● Active &amp; Authenticated</span>
+                    </div>
+                  </div>
+
+                  <div className="authenticated-features-box">
+                    <span className="features-box-title">
+                      {submittedSession.role === 'admin' ? 'Active Administrative Privileges:' : 'Your Active Account Privileges:'}
+                    </span>
+                    <ul className="features-list">
+                      {submittedSession.role === 'admin' ? (
+                        <>
+                          <li>⚡ Live Speaker Calendar Override &amp; Blackout Control</li>
+                          <li>✅ Real-Time Speaking Engagements Review &amp; Approval Desk</li>
+                          <li>📦 Bookstore Orders &amp; Inventory Fulfillment Oversight</li>
+                          <li>👥 Registered Member Directory &amp; Client Access Control</li>
+                          <li>🗄️ System Telemetry, Health Diagnostics &amp; Audit Logs</li>
+                        </>
+                      ) : (
+                        <>
+                          <li>📅 Priority Speaker Session Scheduling &amp; Real-time Calendar</li>
+                          <li>📄 Instant PDF Confirmation Receipt &amp; Summary Downloads</li>
+                          <li>📚 Authored Books Purchase History &amp; Delivery Tracking</li>
+                          <li>🎙️ Multilingual AI Voice Assistant (Tamil &amp; English)</li>
+                          <li>✉️ Direct Organizer Executive Coordination Channel</li>
+                        </>
+                      )}
+                    </ul>
+                  </div>
+                </>
+              )}
 
             <div className="success-action-buttons">
               <button
@@ -1522,16 +1518,6 @@ export const LoginModal = ({ isOpen, onClose }) => {
                 </button>
               </p>
             )}
-
-            {/* Security Notice */}
-            <div className={`login-security-notice ${role === 'admin' ? 'admin-notice' : ''}`}>
-              <IconAlertCircle size={14} />
-              <span>
-                {role === 'admin'
-                  ? 'High Security Zone: Root administrative access is audited and logged.'
-                  : 'Protected Session: Encrypted client portal authentication.'}
-              </span>
-            </div>
           </form>
         )}
       </div>

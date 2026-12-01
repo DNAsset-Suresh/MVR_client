@@ -16,10 +16,28 @@ function getTodayISTDateString() {
   return `${y}-${m}-${d}`;
 }
 
+const ALL_MONTH_NAMES = [
+  { value: 1, label: 'January' },
+  { value: 2, label: 'February' },
+  { value: 3, label: 'March' },
+  { value: 4, label: 'April' },
+  { value: 5, label: 'May' },
+  { value: 6, label: 'June' },
+  { value: 7, label: 'July' },
+  { value: 8, label: 'August' },
+  { value: 9, label: 'September' },
+  { value: 10, label: 'October' },
+  { value: 11, label: 'November' },
+  { value: 12, label: 'December' }
+];
+
+const YEAR_OPTIONS = Array.from({ length: 11 }, (_, i) => 2026 + i); // 2026 through 2036
+
 function buildNavigableMonths(todayIso) {
   const [startYear, startMonth] = todayIso.split('-').map((n) => parseInt(n, 10));
   const list = [];
-  for (let offset = 0; offset <= 12; offset += 1) {
+  // 120 months = 10 full years of calendar navigation
+  for (let offset = 0; offset <= 120; offset += 1) {
     const dt = new Date(Date.UTC(startYear, startMonth - 1 + offset, 1));
     const y = dt.getUTCFullYear();
     const m = dt.getUTCMonth() + 1;
@@ -37,8 +55,13 @@ function buildNavigableMonths(todayIso) {
 }
 
 function getReadableSlotTitle(slot, idx) {
-  if (slot?.label && slot?.slot_time) return `${slot.label} (${slot.slot_time})`;
-  return slot?.label || slot?.slot_time || (idx === 0 ? 'First Slot' : 'Second Slot');
+  let title = slot?.label || (idx === 0 ? 'First Slot' : 'Second Slot');
+  // Strip parenthesized time (e.g., "(05:30 PM – 08:30 PM)") or trailing hyphenated time
+  title = title.replace(/\s*\([^)]*\)/g, '').replace(/\s*[-–—]\s*\d{1,2}:\d{2}.*$/i, '').trim();
+  if (/^\d{1,2}:\d{2}/.test(title)) {
+    return (title.includes('05:30') || title.includes('5:30')) ? 'Second Slot' : 'First Slot';
+  }
+  return title || (idx === 0 ? 'First Slot' : 'Second Slot');
 }
 
 function getSlotSelectionValue(slot) {
@@ -192,6 +215,35 @@ export const AvailabilitySection = () => {
     }
   };
 
+  const handleMonthSelect = (newMonth) => {
+    const targetKey = `${currentMonthMeta.year}-${String(newMonth).padStart(2, '0')}`;
+    const targetIdx = monthsList.findIndex((m) => m.key === targetKey);
+    if (targetIdx >= 0) {
+      setMonthIdx(targetIdx);
+      const nextIso = targetKey === todayIso.slice(0, 7) ? todayIso : `${targetKey}-01`;
+      setSelectedDateIso(nextIso);
+      setCheckDateInput(nextIso);
+      setSelectedSlotTime(null);
+      setSlotConfirmedMsg(null);
+    }
+  };
+
+  const handleYearSelect = (newYear) => {
+    const targetKey = `${newYear}-${String(currentMonthMeta.month).padStart(2, '0')}`;
+    let targetIdx = monthsList.findIndex((m) => m.key === targetKey);
+    if (targetIdx < 0 && targetKey < todayIso.slice(0, 7)) {
+      targetIdx = 0;
+    }
+    if (targetIdx >= 0) {
+      setMonthIdx(targetIdx);
+      const nextIso = targetKey === todayIso.slice(0, 7) ? todayIso : `${targetKey}-01`;
+      setSelectedDateIso(nextIso);
+      setCheckDateInput(nextIso);
+      setSelectedSlotTime(null);
+      setSlotConfirmedMsg(null);
+    }
+  };
+
   // Allow booking ONLY for genuine available slots
   const handleSelectSlot = (slot) => {
     if (!selectedDaySummary?.bookable) return;
@@ -276,17 +328,17 @@ export const AvailabilitySection = () => {
         const count = daySum.availableSlots?.length || 0;
         setCheckStatusBanner({
           type: 'success',
-          message: `Green — Available: ${count} slot${count === 1 ? '' : 's'} open on ${dateToVerify}.`
+          message: `Available: ${count} slot${count === 1 ? '' : 's'} open on ${dateToVerify}.`
         });
       } else if (daySum?.calendarColor === 'red') {
         setCheckStatusBanner({
           type: 'booked',
-          message: `Red — Fully Booked: All slots on ${dateToVerify} are already reserved.`
+          message: `Fully Booked: All slots on ${dateToVerify} are already reserved.`
         });
       } else {
         setCheckStatusBanner({
           type: 'unavailable',
-          message: `Yellow — Unavailable: ${daySum?.statusReason || `${dateToVerify} is closed or blocked.`}`
+          message: `Unavailable: ${daySum?.statusReason || `${dateToVerify} is closed or blocked.`}`
         });
       }
     } catch {
@@ -320,9 +372,7 @@ export const AvailabilitySection = () => {
         <div className="section-header cal-sage-header">
           <span className="section-tag section-tag-sage">Calendar</span>
           <h2 className="section-title title-sage-contrast">Check Availability</h2>
-          <p className="section-subtitle subtitle-sage-contrast">
-            Live backend booking schedule with Green (Available), Yellow (Unavailable), and Red (Booked) indicators.
-          </p>
+
         </div>
 
         {/* Quick Date Checker Bar */}
@@ -384,7 +434,36 @@ export const AvailabilitySection = () => {
               </button>
 
               <div className="cal-header-title-wrap">
-                <h3 className="cal-header-month-title">{currentMonthMeta.label}</h3>
+                <div className="cal-header-selects-row">
+                  <select
+                    className="cal-header-select cal-select-month"
+                    value={currentMonthMeta.month}
+                    onChange={(e) => handleMonthSelect(parseInt(e.target.value, 10))}
+                    aria-label="Select Calendar Month"
+                  >
+                    {ALL_MONTH_NAMES.map((m) => (
+                      <option
+                        key={m.value}
+                        value={m.value}
+                        disabled={`${currentMonthMeta.year}-${String(m.value).padStart(2, '0')}` < todayIso.slice(0, 7)}
+                      >
+                        {m.label}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    className="cal-header-select cal-select-year"
+                    value={currentMonthMeta.year}
+                    onChange={(e) => handleYearSelect(parseInt(e.target.value, 10))}
+                    aria-label="Select Calendar Year"
+                  >
+                    {YEAR_OPTIONS.map((yr) => (
+                      <option key={yr} value={yr}>
+                        {yr}
+                      </option>
+                    ))}
+                  </select>
+                </div>
                 {isLoadingCalendar && (
                   <span className="cal-live-sync-pill" role="status">Loading live status...</span>
                 )}
@@ -434,15 +513,15 @@ export const AvailabilitySection = () => {
                   if (daySummary.calendarColor === 'green') {
                     colorClass = 'day-status-green';
                     const openCount = daySummary.availableSlots?.length || 0;
-                    accessibleState = `Green Available (${openCount} open slot${openCount === 1 ? '' : 's'})`;
+                    accessibleState = `Available (${openCount} open slot${openCount === 1 ? '' : 's'})`;
                     shortTextTag = `${openCount} open`;
                   } else if (daySummary.calendarColor === 'red') {
                     colorClass = 'day-status-red';
-                    accessibleState = 'Red Booked (Fully booked)';
+                    accessibleState = 'Booked (Fully booked)';
                     shortTextTag = 'Booked';
                   } else {
                     colorClass = 'day-status-yellow';
-                    accessibleState = `Yellow Unavailable (${daySummary.statusReason || 'Closed or blocked'})`;
+                    accessibleState = `Unavailable (${daySummary.statusReason || 'Closed or blocked'})`;
                     shortTextTag = 'Closed';
                   }
                 }
@@ -481,15 +560,15 @@ export const AvailabilitySection = () => {
             <div className="cal-legend-bar" aria-label="Calendar Status Legend">
               <div className="legend-item">
                 <span className="legend-dot dot-green" aria-hidden="true"></span>
-                <span className="legend-text">Green = Available</span>
+                <span className="legend-text">Available</span>
               </div>
               <div className="legend-item">
                 <span className="legend-dot dot-yellow" aria-hidden="true"></span>
-                <span className="legend-text">Yellow = Unavailable</span>
+                <span className="legend-text">Unavailable</span>
               </div>
               <div className="legend-item">
                 <span className="legend-dot dot-red" aria-hidden="true"></span>
-                <span className="legend-text">Red = Booked</span>
+                <span className="legend-text">Booked</span>
               </div>
               <div className="legend-item">
                 <span className="legend-dot dot-passed" aria-hidden="true"></span>
@@ -530,7 +609,7 @@ export const AvailabilitySection = () => {
               <div className="cal-published-slots-view">
                 <div className="slots-view-header">
                   <div>
-                    <span className="cal-color-status-badge badge-green">Green &bull; Available</span>
+                    <span className="cal-color-status-badge badge-green">Available</span>
                     <h4 className="slots-date-title">{selectedDayDisplayTitle}</h4>
                     {selectedDaySummary.bookedCount > 0 && (
                       <p className="slots-partial-note">
@@ -606,7 +685,7 @@ export const AvailabilitySection = () => {
               </div>
             ) : selectedDaySummary?.calendarColor === 'red' ? (
               <div className="cal-status-state-box cal-red-booked-box">
-                <span className="cal-color-status-badge badge-red">Red &bull; Booked</span>
+                <span className="cal-color-status-badge badge-red">Booked</span>
                 <h3 className="cal-no-dates-heading">{selectedDayDisplayTitle} — Fully Booked</h3>
                 <p className="cal-no-dates-desc">
                   {selectedDaySummary.statusReason || 'All published speaking slots on this date are booked. Booking is not permitted on this date.'}
@@ -629,7 +708,7 @@ export const AvailabilitySection = () => {
               </div>
             ) : (
               <div className="cal-status-state-box cal-yellow-unavailable-box">
-                <span className="cal-color-status-badge badge-yellow">Yellow &bull; Unavailable</span>
+                <span className="cal-color-status-badge badge-yellow">Unavailable</span>
                 <h3 className="cal-no-dates-heading">{selectedDayDisplayTitle} — Not Open for Booking</h3>
                 <p className="cal-no-dates-desc">
                   {selectedDaySummary?.statusReason || 'This date is closed, manually blocked, or has no open speaking slots published.'}

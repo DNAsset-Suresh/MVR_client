@@ -47,33 +47,39 @@ export const UpcomingEvents = () => {
     <section id="events" className="events-section">
       <div className="container">
         <div className="section-header">
-          <span className="section-tag">Upcoming Events Section</span>
+          <span className="section-tag">Upcoming Events</span>
           <h2 className="section-title">Join Us Live</h2>
-          <p className="section-subtitle">
-            Upcoming public speeches, leadership forums, and student summits. Catch the energy and insights live in person or via broadcast.
-          </p>
+        </div>
+
+        <div className="events-timeline-rail" aria-hidden="true">
+          <div className="events-timeline-progress" />
+          <div className="events-timeline-nodes">
+            {events.map((evt) => (
+              <span key={`node-${evt.id}`} className="events-timeline-node">
+                <i />
+                <small>{evt.monthYear}</small>
+              </span>
+            ))}
+          </div>
         </div>
 
         <div className="events-grid">
           {events.map((evt) => (
             <div key={evt.id} className="event-card">
               <div className="event-date-pill">
-                <span className="event-month">{evt.monthYear}</span>
-                <span className="event-day-badge">{evt.date.split(',')[0]}</span>
+                <span className="event-month">{evt.date}</span>
               </div>
 
               <div className="event-body">
-                <span className="event-category-tag">{evt.category}</span>
                 <h3 className="event-title">{evt.title}</h3>
-                <p className="event-description">{evt.description}</p>
 
                 <div className="event-meta-info">
                   <div className="meta-line">
-                    <IconMapPin size={16} className="meta-icon" />
+                    <IconMapPin size={15} className="meta-icon" />
                     <span>{evt.location}</span>
                   </div>
                   <div className="meta-line">
-                    <IconClock size={16} className="meta-icon" />
+                    <IconClock size={15} className="meta-icon" />
                     <span>{evt.time}</span>
                   </div>
                 </div>
@@ -85,19 +91,12 @@ export const UpcomingEvents = () => {
                     onClick={() => setActiveEvent(evt)}
                   >
                     <span>Details</span>
-                    <IconArrowRight size={16} />
+                    <IconArrowRight size={14} />
                   </button>
-                  <span className="demo-event-tag">Demo Schedule</span>
                 </div>
               </div>
             </div>
           ))}
-        </div>
-
-        {/* Demo Disclaimer notice */}
-        <div className="demo-notice-banner">
-          <span className="demo-badge">Sample Event Notice</span>
-          <span className="demo-text">Event schedules and dates shown are demo previews. Real conference registrations and venue confirmations will be verified during backend integration.</span>
         </div>
 
         {/* Event Details Modal */}

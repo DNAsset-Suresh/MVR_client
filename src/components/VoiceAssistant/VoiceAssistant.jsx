@@ -20,8 +20,9 @@ const formatCurrentTime = () => {
 };
 
 const GREETINGS = {
-  'ta-IN': 'வணக்கம்! நான் உங்கள் MVR JARVIS தமிழ் குரல் AI உதவியாளர். பேசுங்கள், நான் உங்களுக்கு பதிலளிக்கிறேன்.',
-  'en-IN': 'Welcome! I am MVR JARVIS, your AI voice assistant. Feel free to speak or ask about speaking topics, availability, or session bookings.'
+  'ta-IN': 'வணக்கம்! நான் உங்கள் MVR Assistant தமிழ் குரல் AI உதவியாளர். பேசுங்கள், நான் உங்களுக்கு பதிலளிக்கிறேன்.',
+  'en-IN': 'Welcome! I am MVR Assistant, your AI voice assistant. Feel free to speak or ask about speaking topics, availability, or session bookings.',
+  'tanglish': 'Vanakkam! Naan ungal MVR Assistant. Tamil, English, or Tanglish-la pesunga — availability, booking, books pathi ketkalam!'
 };
 
 const QUICK_PROMPTS = {
@@ -50,6 +51,15 @@ const QUICK_PROMPTS = {
     { label: '✍️ Booking', prompt: 'Go to the booking page', section: '#booking' },
     { label: '📞 Contact Details', prompt: 'Open the contact page', section: '#contact' },
     { label: '💡 Website Overview', prompt: 'What is available on this website?' }
+  ],
+  'tanglish': [
+    { label: '🎤 MVR pathi sollunga', prompt: 'MVR pathi sollunga' },
+    { label: '📚 Enna books ezhuthirukkar?', prompt: 'Avar enna books ezhuthirukkar?' },
+    { label: '🏆 Awards details', prompt: 'Avarukku enna awards kidaichirukku?' },
+    { label: '📅 Indha maasam free dates?', prompt: 'Indha month endha dates free?' },
+    { label: '📚 Books section open pannu', prompt: 'Jarvis, online book purchase open pannu', section: '#bookstore' },
+    { label: '✍️ Booking page po', prompt: 'Booking page open pannu', section: '#booking' },
+    { label: '📞 Contact details', prompt: 'Contact section kaattu', section: '#contact' }
   ]
 };
 
@@ -71,14 +81,15 @@ export const VoiceAssistant = () => {
   // Assistant states: 'idle' | 'listening' | 'processing' | 'speaking' | 'error'
   const [status, setStatus] = useState('idle');
   const isLoading = status === 'processing';
-  // Language mode: 'ta-IN' | 'en-IN'
+  // Language mode: 'ta-IN' | 'en-IN' (engine) + 'ta-IN' | 'en-IN' | 'tanglish' (UI choice)
   const [language, setLanguage] = useState('ta-IN');
+  const [languageChoice, setLanguageChoice] = useState('ta-IN');
   const [inputText, setInputText] = useState('');
   const [liveTranscript, setLiveTranscript] = useState('');
   const [latestResponse, setLatestResponse] = useState('');
   const [errorMessage, setErrorMessage] = useState(null);
   const [backendStatus, setBackendStatus] = useState('checking'); // 'online' | 'offline' | 'checking'
-  const [continuousMode, setContinuousMode] = useState(true); // Gemini Live hands-free conversation mode
+  const [continuousMode] = useState(false);
   const [showHistory, setShowHistory] = useState(false); // Toggle transcript view
   const [bookingDraft, setBookingDraft] = useState(null); // Active dynamic voice booking draft
   const [confirmedResult, setConfirmedResult] = useState(null); // Last confirmed booking receipt & email status
@@ -725,11 +736,11 @@ export const VoiceAssistant = () => {
     const isBookingPending = Boolean(bookingDraftRef.current?.active || bookingDraftRef.current?.awaitingConfirmation);
     const replyText = isBookingPending
       ? (language === 'en-IN'
-          ? 'The server could not return a result. If you were confirming a booking, retry the same confirmation to check its status; do not start a duplicate booking.'
-          : 'Server பதில் கிடைக்கவில்லை. Booking உறுதிப்படுத்தியிருந்தால், புதிய booking தொடங்காமல் அதே உறுதிப்படுத்தலை மீண்டும் சொல்லி நிலையைச் சரிபார்க்கவும்.')
+        ? 'The server could not return a result. If you were confirming a booking, retry the same confirmation to check its status; do not start a duplicate booking.'
+        : 'Server பதில் கிடைக்கவில்லை. Booking உறுதிப்படுத்தியிருந்தால், புதிய booking தொடங்காமல் அதே உறுதிப்படுத்தலை மீண்டும் சொல்லி நிலையைச் சரிபார்க்கவும்.')
       : (language === 'en-IN'
-          ? 'The server is temporarily unreachable. Please check your connection and try again.'
-          : 'Server இணைப்பு தற்காலிகமாக கிடைக்கவில்லை. சிறிது நேரம் கழித்து மீண்டும் முயற்சிக்கவும்.');
+        ? 'The server is temporarily unreachable. Please check your connection and try again.'
+        : 'Server இணைப்பு தற்காலிகமாக கிடைக்கவில்லை. சிறிது நேரம் கழித்து மீண்டும் முயற்சிக்கவும்.');
     setErrorMessage(replyText);
     setMessages(previous => [...previous, { id: Date.now(), sender: 'assistant', text: replyText, time: formatCurrentTime() }]);
     setLatestResponse(replyText);
@@ -891,17 +902,19 @@ export const VoiceAssistant = () => {
   };
 
   // Language switch handler
-  const handleLanguageChange = (newLang) => {
-    if (newLang === language) return;
+  const handleLanguageChange = (newChoice) => {
+    if (newChoice === languageChoice) return;
     stopAllAudio();
-    setLanguage(newLang);
+    const speechLang = newChoice === 'ta-IN' ? 'ta-IN' : 'en-IN';
+    setLanguageChoice(newChoice);
+    setLanguage(speechLang);
     setLiveTranscript('');
     setInputText('');
     setErrorMessage(null);
 
     // If only initial greeting is in messages, switch to new language's greeting
     if (messages.length <= 1) {
-      const newGreetingText = GREETINGS[newLang] || GREETINGS['ta-IN'];
+      const newGreetingText = GREETINGS[newChoice] || GREETINGS[speechLang] || GREETINGS['ta-IN'];
       setMessages([{
         id: Date.now(),
         sender: 'assistant',
@@ -938,7 +951,7 @@ export const VoiceAssistant = () => {
     pendingRequestRef.current = null;
     setBookingDraft(null); bookingDraftRef.current = null;
     setConfirmedResult(null);
-    const resetGreeting = GREETINGS[language] || GREETINGS['ta-IN'];
+    const resetGreeting = GREETINGS[languageChoice] || GREETINGS[language] || GREETINGS['ta-IN'];
     setMessages([{
       id: Date.now(),
       sender: 'assistant',
@@ -950,7 +963,7 @@ export const VoiceAssistant = () => {
     setErrorMessage(null);
   };
 
-  const currentChips = QUICK_PROMPTS[language] || QUICK_PROMPTS['ta-IN'];
+  const currentChips = QUICK_PROMPTS[languageChoice] || QUICK_PROMPTS[language] || QUICK_PROMPTS['ta-IN'];
 
   return (
     <>
@@ -965,13 +978,14 @@ export const VoiceAssistant = () => {
         >
           <div className="assistant-btn-pulse"></div>
           <div className="assistant-btn-particle-ring" aria-hidden="true"></div>
-          <div className="assistant-btn-icon">
+          <div className="assistant-btn-icon jarvis-3d-bot-orb">
             {isOpen ? (
-              <IconClose size={22} />
-            ) : status === 'speaking' ? (
-              <IconSpeaker size={22} />
+              <IconClose size={20} />
             ) : (
-              <IconMicrophone size={22} />
+              <span className="jarvis-orb-bot-face" aria-hidden="true">
+                <i className="jarvis-bot-eye left" />
+                <i className="jarvis-bot-eye right" />
+              </span>
             )}
           </div>
           {status !== 'idle' && !isOpen && (
@@ -982,8 +996,8 @@ export const VoiceAssistant = () => {
             </div>
           )}
           <span className="assistant-btn-label-jarvis">
-            <span className="jarvis-title">MVR JARVIS</span>
-            <span className="jarvis-subtitle">Voice AI • தமிழ் & English</span>
+            <span className="jarvis-title">MVR JARVIS AI</span>
+            <span className="jarvis-subtitle">தமிழ் &bull; English &bull; Tanglish</span>
           </span>
         </button>
       </div>
@@ -1001,17 +1015,13 @@ export const VoiceAssistant = () => {
           <div className="panel-header s2s-header">
             <div className="panel-header-left">
               <div className="assistant-avatar gemini-avatar">
-                <IconSparkle size={18} className="avatar-icon gemini-sparkle" />
+                <IconSparkle size={15} className="avatar-icon gemini-sparkle" />
               </div>
               <div className="assistant-title-group">
                 <div className="title-row">
                   <h3 id="assistant-panel-title" className="assistant-name">
-                    MVR JARVIS
+                    MVR Assistant
                   </h3>
-                  <span className="gemini-tag">Gemini AI</span>
-                  <span className="tamil-voice-pill">
-                    {language === 'en-IN' ? 'English' : 'தமிழ் குரல்'}
-                  </span>
                 </div>
               </div>
             </div>
@@ -1047,24 +1057,32 @@ export const VoiceAssistant = () => {
             </div>
           </div>
 
-          {/* Language Toggle Bar: Tamil and English */}
+          {/* Language Toggle Bar: Tamil, English & Tanglish */}
           <div className="s2s-lang-toggle-bar">
             <span className="lang-bar-label">Language:</span>
             <button
               type="button"
-              className={`s2s-lang-chip ${language === 'ta-IN' ? 'active' : ''}`}
+              className={`s2s-lang-chip ${languageChoice === 'ta-IN' ? 'active' : ''}`}
               onClick={() => handleLanguageChange('ta-IN')}
-              aria-pressed={language === 'ta-IN'}
+              aria-pressed={languageChoice === 'ta-IN'}
             >
-              தமிழ் (Tamil)
+              தமிழ்
             </button>
             <button
               type="button"
-              className={`s2s-lang-chip ${language === 'en-IN' ? 'active' : ''}`}
+              className={`s2s-lang-chip ${languageChoice === 'en-IN' ? 'active' : ''}`}
               onClick={() => handleLanguageChange('en-IN')}
-              aria-pressed={language === 'en-IN'}
+              aria-pressed={languageChoice === 'en-IN'}
             >
               English
+            </button>
+            <button
+              type="button"
+              className={`s2s-lang-chip ${languageChoice === 'tanglish' ? 'active' : ''}`}
+              onClick={() => handleLanguageChange('tanglish')}
+              aria-pressed={languageChoice === 'tanglish'}
+            >
+              Tanglish
             </button>
           </div>
 
@@ -1116,19 +1134,19 @@ export const VoiceAssistant = () => {
                   <div className="orb-core">
                     {status === 'listening' ? (
                       <div className="orb-icon-inner listening">
-                        <IconMicrophone size={38} className="pulse-icon" />
+                        <IconMicrophone size={24} className="pulse-icon" />
                       </div>
                     ) : status === 'processing' ? (
                       <div className="orb-icon-inner processing">
-                        <IconSparkle size={38} className="spin-icon" />
+                        <IconSparkle size={24} className="spin-icon" />
                       </div>
                     ) : status === 'speaking' ? (
                       <div className="orb-icon-inner speaking">
-                        <IconSpeaker size={38} className="wave-icon" />
+                        <IconSpeaker size={24} className="wave-icon" />
                       </div>
                     ) : (
                       <div className="orb-icon-inner idle">
-                        <IconMicrophone size={38} />
+                        <IconMicrophone size={24} />
                       </div>
                     )}
                   </div>
@@ -1139,8 +1157,8 @@ export const VoiceAssistant = () => {
                   {status === 'idle' && (
                     <span className="caption-text">
                       {language === 'en-IN'
-                        ? 'Tap the orb to speak in English'
-                        : 'ஆர்பைத் தொட்டு தமிழில் பேசுங்கள் (Tap to Speak)'}
+                        ? 'Tap to speak'
+                        : 'Tap to Speak'}
                     </span>
                   )}
                   {status === 'listening' && (
@@ -1158,7 +1176,7 @@ export const VoiceAssistant = () => {
                   {status === 'speaking' && (
                     <span className="caption-text caption-speaking">
                       {language === 'en-IN'
-                        ? 'Speaking in English • Tap orb to stop'
+                        ? 'Speaking in English • Tap to stop'
                         : 'தமிழில் பேசுகிறது • நிறுத்த ஆர்பைத் தொடவும்'}
                     </span>
                   )}
@@ -1179,8 +1197,8 @@ export const VoiceAssistant = () => {
                   <div className="display-box user-live-box">
                     <span className="speaker-tag user-tag">
                       {language === 'en-IN'
-                        ? 'Your Speech (English):'
-                        : 'உங்கள் பேச்சு (Tamil):'}
+                        ? 'Your Speech:'
+                        : 'உங்கள் பேச்சு:'}
                     </span>
                     <p className="speech-quote">
                       {liveTranscript || (
@@ -1195,8 +1213,8 @@ export const VoiceAssistant = () => {
                     <div className="assistant-box-header">
                       <span className="speaker-tag gemini-tag-sm">
                         {language === 'en-IN'
-                          ? 'MVR JARVIS (English):'
-                          : 'MVR JARVIS (Tamil):'}
+                          ? 'MVR Assistant:'
+                          : 'MVR Assistant:'}
                       </span>
                       <button
                         type="button"
@@ -1220,7 +1238,7 @@ export const VoiceAssistant = () => {
                       )}
                     </div>
                     <p className="speech-quote">
-                      {latestResponse || (GREETINGS[language] || GREETINGS['ta-IN'])}
+                      {latestResponse || (GREETINGS[languageChoice] || GREETINGS[language] || GREETINGS['ta-IN'])}
                     </p>
                   </div>
                 )}
@@ -1236,175 +1254,177 @@ export const VoiceAssistant = () => {
                   bookingDraft.phone ||
                   (bookingDraft.suggestedAlternatives?.length > 0)
                 ) && (
-                  <div className="voice-booking-draft-card" role="region" aria-label="Voice booking summary">
-                    <div className="voice-booking-draft-header">
-                      <strong className="voice-booking-draft-title">
-                        {bookingDraft.awaitingConfirmation
-                          ? (language === 'en-IN' ? '📋 Booking Summary — Confirm to Submit' : '📋 முன்பதிவு சுருக்கம் — உறுதிப்படுத்தவும்')
-                          : (language === 'en-IN' ? '✍️ Voice Booking in Progress' : '✍️ குரல் முன்பதிவு நடைமுறையில்')}
-                      </strong>
-                      <span className={`voice-booking-stage-badge ${bookingDraft.awaitingConfirmation ? 'ready' : ''}`}>
-                        {bookingDraft.awaitingConfirmation
-                          ? (language === 'en-IN' ? 'Awaiting Confirmation' : 'உறுதிப்படுத்தல் தேவை')
-                          : (language === 'en-IN' ? 'Collecting Details' : 'விவரங்கள் பெறப்படுகின்றன')}
-                      </span>
-                    </div>
-
-                    <div className="voice-booking-draft-grid">
-                      {(bookingDraft.displayDate || bookingDraft.eventDate) && (
-                        <span>📅 <strong>{bookingDraft.displayDate || bookingDraft.eventDate}</strong></span>
-                      )}
-                      {bookingDraft.serviceType && (
-                        <span>🎯 {bookingDraft.serviceType}</span>
-                      )}
-                      {(bookingDraft.matchedDbSlotTime || bookingDraft.preferredSlot) && (
-                        <span>⏰ {bookingDraft.matchedDbSlotTime || bookingDraft.preferredSlot}</span>
-                      )}
-                      {bookingDraft.eventFormat && (
-                        <span>🧭 {bookingDraft.eventFormat}</span>
-                      )}
-                      {bookingDraft.audienceSize && (
-                        <span>👥 {bookingDraft.audienceSize}</span>
-                      )}
-                      {bookingDraft.organizerName && (
-                        <span>👤 {bookingDraft.organizerName}</span>
-                      )}
-                      {bookingDraft.organization && (
-                        <span>🏢 {bookingDraft.organization}</span>
-                      )}
-                      {bookingDraft.city && (
-                        <span>📍 {bookingDraft.city}</span>
-                      )}
-                      {bookingDraft.phone && (
-                        <span>📞 {bookingDraft.phone}</span>
-                      )}
-                      {bookingDraft.email && (
-                        <span>✉️ {bookingDraft.email}</span>
-                      )}
-                      <span className="voice-booking-price-tag">
-                        💰 {language === 'en-IN' ? 'Applicable Price: ₹0 (Free Request)' : 'கட்டணம்: ₹0 (இலவச கோரிக்கை)'}
-                      </span>
-                    </div>
-
-                    {!bookingDraft.awaitingConfirmation && Array.isArray(bookingDraft.missingFields) && bookingDraft.missingFields.length > 0 && (
-                      <div className="voice-booking-missing-row">
-                        <span className="voice-booking-missing-label">
-                          {language === 'en-IN' ? 'Still needed:' : 'தேவையான விவரங்கள்:'}
-                        </span>
-                        <span className="voice-booking-missing-list">
-                          {bookingDraft.missingFields.map((fieldKey) => ({
-                            eventDate: language === 'en-IN' ? 'Event Date' : 'தேதி',
-                            serviceType: language === 'en-IN' ? 'Service' : 'சேவை',
-                            preferredSlot: language === 'en-IN' ? 'Time Slot' : 'நேரம்',
-                            eventFormat: language === 'en-IN' ? 'Format' : 'நிகழ்வு முறை',
-                            audienceSize: language === 'en-IN' ? 'Audience Size' : 'பார்வையாளர்கள்',
-                            organizerName: language === 'en-IN' ? 'Organizer Name' : 'ஏற்பாட்டாளர் பெயர்',
-                            email: language === 'en-IN' ? 'Email' : 'மின்னஞ்சல்',
-                            phone: language === 'en-IN' ? 'Phone' : 'தொலைபேசி',
-                            organization: language === 'en-IN' ? 'Organization' : 'நிறுவனம்',
-                            city: language === 'en-IN' ? 'City / Venue' : 'நகரம் / இடம்'
-                          }[fieldKey] || fieldKey)).join(', ')}
+                    <div className="voice-booking-draft-card" role="region" aria-label="Voice booking summary">
+                      <div className="voice-booking-draft-header">
+                        <strong className="voice-booking-draft-title">
+                          {bookingDraft.awaitingConfirmation
+                            ? (language === 'en-IN' ? '📋 Booking Summary — Confirm to Submit' : '📋 முன்பதிவு சுருக்கம் — உறுதிப்படுத்தவும்')
+                            : (language === 'en-IN' ? '✍️ Voice Booking in Progress' : '✍️ குரல் முன்பதிவு நடைமுறையில்')}
+                        </strong>
+                        <span className={`voice-booking-stage-badge ${bookingDraft.awaitingConfirmation ? 'ready' : ''}`}>
+                          {bookingDraft.awaitingConfirmation
+                            ? (language === 'en-IN' ? 'Awaiting Confirmation' : 'உறுதிப்படுத்தல் தேவை')
+                            : (language === 'en-IN' ? 'Collecting Details' : 'விவரங்கள் பெறப்படுகின்றன')}
                         </span>
                       </div>
-                    )}
 
-                    {Array.isArray(bookingDraft.suggestedAlternatives) && bookingDraft.suggestedAlternatives.length > 0 && (
-                      <div className="voice-booking-alts-wrapper">
-                        <div className="voice-booking-alts-label">
-                          {language === 'en-IN' ? 'Available Alternative Slots (tap to select):' : 'கிடைக்கும் மாற்று நேரங்கள் (தேர்வு செய்ய தட்டவும்):'}
-                        </div>
-                        <div className="booking-alt-pills">
-                          {bookingDraft.suggestedAlternatives.map((alt, idx) => {
-                            const altDate = alt.slot_date ? String(alt.slot_date).split('T')[0] : null;
-                            const altPrompt = altDate ? `${altDate} ${alt.slot_time}` : alt.slot_time;
-                            return (
-                              <button
-                                key={`${altDate || 'same'}-${alt.slot_time}-${idx}`}
-                                type="button"
-                                className="booking-alt-pill"
-                                disabled={isLoading}
-                                onClick={() => handleSendMessage(altPrompt)}
-                              >
-                                {altDate ? `${altDate} • ` : ''}{alt.slot_time}{alt.label ? ` (${alt.label})` : ''}
-                              </button>
-                            );
-                          })}
-                        </div>
+                      <div className="voice-booking-draft-grid">
+                        {(bookingDraft.displayDate || bookingDraft.eventDate) && (
+                          <span>📅 <strong>{bookingDraft.displayDate || bookingDraft.eventDate}</strong></span>
+                        )}
+                        {bookingDraft.serviceType && (
+                          <span>🎯 {bookingDraft.serviceType}</span>
+                        )}
+                        {(bookingDraft.matchedDbSlotTime || bookingDraft.preferredSlot) && (
+                          <span>⏰ {bookingDraft.matchedDbSlotTime || bookingDraft.preferredSlot}</span>
+                        )}
+                        {bookingDraft.eventFormat && (
+                          <span>🧭 {bookingDraft.eventFormat}</span>
+                        )}
+                        {bookingDraft.audienceSize && (
+                          <span>👥 {bookingDraft.audienceSize}</span>
+                        )}
+                        {bookingDraft.organizerName && (
+                          <span>👤 {bookingDraft.organizerName}</span>
+                        )}
+                        {bookingDraft.organization && (
+                          <span>🏢 {bookingDraft.organization}</span>
+                        )}
+                        {bookingDraft.city && (
+                          <span>📍 {bookingDraft.city}</span>
+                        )}
+                        {bookingDraft.phone && (
+                          <span>📞 {bookingDraft.phone}</span>
+                        )}
+                        {bookingDraft.email && (
+                          <span>✉️ {bookingDraft.email}</span>
+                        )}
+                        <span className="voice-booking-price-tag">
+                          💰 {language === 'en-IN' ? 'Applicable Price: ₹0 (Free Request)' : 'கட்டணம்: ₹0 (இலவச கோரிக்கை)'}
+                        </span>
                       </div>
-                    )}
 
-                    {bookingDraft.awaitingConfirmation ? (
-                      <div className="booking-action-row">
-                        <button
-                          type="button"
-                          className="btn-confirm-voice"
-                          disabled={isLoading}
-                          onClick={() =>
-                            handleSendMessage(
-                              language === 'en-IN' ? 'Yes, confirm booking' : 'ஆம், முன்பதிவை உறுதி செய்யவும்',
-                              { action: 'confirmBooking', actionArgs: {} }
-                            )
-                          }
-                        >
-                          ✅ {language === 'en-IN' ? 'Confirm Booking (₹0)' : 'உறுதி செய் (₹0)'}
-                        </button>
-                        <button
-                          type="button"
-                          className="btn-edit-voice"
-                          disabled={isLoading}
-                          onClick={() => {
-                            if (startListeningRef.current) {
-                              startListeningRef.current();
+                      {!bookingDraft.awaitingConfirmation && Array.isArray(bookingDraft.missingFields) && bookingDraft.missingFields.length > 0 && (
+                        <div className="voice-booking-missing-row">
+                          <span className="voice-booking-missing-label">
+                            {language === 'en-IN' ? 'Still needed:' : 'தேவையான விவரங்கள்:'}
+                          </span>
+                          <span className="voice-booking-missing-list">
+                            {bookingDraft.missingFields.map((fieldKey) => ({
+                              eventDate: language === 'en-IN' ? 'Event Date' : 'தேதி',
+                              serviceType: language === 'en-IN' ? 'Service' : 'சேவை',
+                              preferredSlot: language === 'en-IN' ? 'Time Slot' : 'நேரம்',
+                              eventFormat: language === 'en-IN' ? 'Format' : 'நிகழ்வு முறை',
+                              audienceSize: language === 'en-IN' ? 'Audience Size' : 'பார்வையாளர்கள்',
+                              organizerName: language === 'en-IN' ? 'Organizer Name' : 'ஏற்பாட்டாளர் பெயர்',
+                              email: language === 'en-IN' ? 'Email' : 'மின்னஞ்சல்',
+                              phone: language === 'en-IN' ? 'Phone' : 'தொலைபேசி',
+                              organization: language === 'en-IN' ? 'Organization' : 'நிறுவனம்',
+                              city: language === 'en-IN' ? 'City / Venue' : 'நகரம் / இடம்'
+                            }[fieldKey] || fieldKey)).join(', ')}
+                          </span>
+                        </div>
+                      )}
+
+                      {Array.isArray(bookingDraft.suggestedAlternatives) && bookingDraft.suggestedAlternatives.length > 0 && (
+                        <div className="voice-booking-alts-wrapper">
+                          <div className="voice-booking-alts-label">
+                            {language === 'en-IN' ? 'Available Alternative Slots (tap to select):' : 'கிடைக்கும் மாற்று நேரங்கள் (தேர்வு செய்ய தட்டவும்):'}
+                          </div>
+                          <div className="booking-alt-pills">
+                            {bookingDraft.suggestedAlternatives.map((alt, idx) => {
+                              const altDate = alt.slot_date ? String(alt.slot_date).split('T')[0] : null;
+                              const rawSlot = alt.label || alt.slot_time || '';
+                              const slotText = rawSlot.replace(/\s*\([^)]*\)/g, '').replace(/\s*[-–—]\s*\d{1,2}:\d{2}.*$/i, '').trim() || (alt.slot_time && (alt.slot_time.includes('10:00') ? 'First Slot' : 'Second Slot')) || 'Slot';
+                              const altPrompt = altDate ? `${altDate} ${slotText}` : slotText;
+                              return (
+                                <button
+                                  key={`${altDate || 'same'}-${alt.slot_time}-${idx}`}
+                                  type="button"
+                                  className="booking-alt-pill"
+                                  disabled={isLoading}
+                                  onClick={() => handleSendMessage(altPrompt)}
+                                >
+                                  {altDate ? `${altDate} • ` : ''}{slotText}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                      {bookingDraft.awaitingConfirmation ? (
+                        <div className="booking-action-row">
+                          <button
+                            type="button"
+                            className="btn-confirm-voice"
+                            disabled={isLoading}
+                            onClick={() =>
+                              handleSendMessage(
+                                language === 'en-IN' ? 'Yes, confirm booking' : 'ஆம், முன்பதிவை உறுதி செய்யவும்',
+                                { action: 'confirmBooking', actionArgs: {} }
+                              )
                             }
-                          }}
-                        >
-                          🎤 {language === 'en-IN' ? 'Edit by Voice' : 'குரலில் திருத்து'}
-                        </button>
-                        <button
-                          type="button"
-                          className="btn-cancel-voice"
-                          disabled={isLoading}
-                          onClick={() =>
-                            handleSendMessage(
-                              language === 'en-IN' ? 'Cancel booking' : 'முன்பதிவை ரத்து செய்',
-                              { action: 'cancelBooking', actionArgs: {} }
-                            )
-                          }
-                        >
-                          ✕ {language === 'en-IN' ? 'Cancel' : 'ரத்து'}
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="booking-action-row compact">
-                        <button
-                          type="button"
-                          className="btn-edit-voice"
-                          disabled={isLoading}
-                          onClick={() => {
-                            if (startListeningRef.current) {
-                              startListeningRef.current();
+                          >
+                            ✅ {language === 'en-IN' ? 'Confirm Booking (₹0)' : 'உறுதி செய் (₹0)'}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-edit-voice"
+                            disabled={isLoading}
+                            onClick={() => {
+                              if (startListeningRef.current) {
+                                startListeningRef.current();
+                              }
+                            }}
+                          >
+                            🎤 {language === 'en-IN' ? 'Edit by Voice' : 'குரலில் திருத்து'}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-cancel-voice"
+                            disabled={isLoading}
+                            onClick={() =>
+                              handleSendMessage(
+                                language === 'en-IN' ? 'Cancel booking' : 'முன்பதிவை ரத்து செய்',
+                                { action: 'cancelBooking', actionArgs: {} }
+                              )
                             }
-                          }}
-                        >
-                          🎤 {language === 'en-IN' ? 'Answer by Voice' : 'குரலில் பதில் சொல்ல'}
-                        </button>
-                        <button
-                          type="button"
-                          className="btn-cancel-voice"
-                          disabled={isLoading}
-                          onClick={() =>
-                            handleSendMessage(
-                              language === 'en-IN' ? 'Cancel booking' : 'முன்பதிவை ரத்து செய்',
-                              { action: 'cancelBooking', actionArgs: {} }
-                            )
-                          }
-                        >
-                          ✕ {language === 'en-IN' ? 'Cancel' : 'ரத்து'}
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                )}
+                          >
+                            ✕ {language === 'en-IN' ? 'Cancel' : 'ரத்து'}
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="booking-action-row compact">
+                          <button
+                            type="button"
+                            className="btn-edit-voice"
+                            disabled={isLoading}
+                            onClick={() => {
+                              if (startListeningRef.current) {
+                                startListeningRef.current();
+                              }
+                            }}
+                          >
+                            🎤 {language === 'en-IN' ? 'Answer by Voice' : 'குரலில் பதில் சொல்ல'}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-cancel-voice"
+                            disabled={isLoading}
+                            onClick={() =>
+                              handleSendMessage(
+                                language === 'en-IN' ? 'Cancel booking' : 'முன்பதிவை ரத்து செய்',
+                                { action: 'cancelBooking', actionArgs: {} }
+                              )
+                            }
+                          >
+                            ✕ {language === 'en-IN' ? 'Cancel' : 'ரத்து'}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                 {/* Confirmed Booking Receipt & Real Email Delivery Status Card */}
                 {confirmedResult && (
@@ -1457,16 +1477,16 @@ export const VoiceAssistant = () => {
                       <div className={`voice-booking-email-status ${confirmedResult.emailDelivery.sent ? 'sent' : confirmedResult.emailDelivery.status === 'failed' ? 'failed' : 'info'}`}>
                         {confirmedResult.emailDelivery.sent
                           ? (language === 'en-IN'
-                              ? `📧 Confirmation email sent to ${confirmedResult.emailDelivery.recipient}`
-                              : `📧 உறுதிப்படுத்தல் மின்னஞ்சல் ${confirmedResult.emailDelivery.recipient}-க்கு அனுப்பப்பட்டது`)
+                            ? `📧 Confirmation email sent to ${confirmedResult.emailDelivery.recipient}`
+                            : `📧 உறுதிப்படுத்தல் மின்னஞ்சல் ${confirmedResult.emailDelivery.recipient}-க்கு அனுப்பப்பட்டது`)
                           : confirmedResult.emailDelivery.status === 'failed'
                             ? (language === 'en-IN'
-                                ? `⚠️ Confirmation email failed (${confirmedResult.emailDelivery.error || 'SMTP error'}). Reference saved.`
-                                : `⚠️ மின்னஞ்சல் அனுப்புவதில் சிக்கல் (${confirmedResult.emailDelivery.error || 'SMTP பிழை'}). முன்பதிவு சேமிக்கப்பட்டது.`)
+                              ? `⚠️ Confirmation email failed (${confirmedResult.emailDelivery.error || 'SMTP error'}). Reference saved.`
+                              : `⚠️ மின்னஞ்சல் அனுப்புவதில் சிக்கல் (${confirmedResult.emailDelivery.error || 'SMTP பிழை'}). முன்பதிவு சேமிக்கப்பட்டது.`)
                             : confirmedResult.emailDelivery.status === 'skipped_duplicate'
                               ? (language === 'en-IN'
-                                  ? 'ℹ️ Already confirmed earlier; duplicate email skipped.'
-                                  : 'ℹ️ ஏற்கனவே உறுதி செய்யப்பட்டதால் நகல் மின்னஞ்சல் தவிர்க்கப்பட்டது.')
+                                ? 'ℹ️ Already confirmed earlier; duplicate email skipped.'
+                                : 'ℹ️ ஏற்கனவே உறுதி செய்யப்பட்டதால் நகல் மின்னஞ்சல் தவிர்க்கப்பட்டது.')
                               : (confirmedResult.emailDelivery.message || 'ℹ️ Confirmation saved in database.')}
                       </div>
                     )}
@@ -1474,29 +1494,14 @@ export const VoiceAssistant = () => {
                 )}
               </div>
 
-              {/* Gemini Live Continuous Hands-Free Mode Toggle */}
-              <div className="s2s-controls-bar">
-                <button
-                  type="button"
-                  className={`btn-continuous-toggle ${continuousMode ? 'active' : ''}`}
-                  onClick={() => setContinuousMode(!continuousMode)}
-                  title="Continuous Mode: Automatically listens again after speech playback ends"
-                >
-                  <span className="toggle-switch-dot"></span>
-                  <span>
-                    {language === 'en-IN'
-                      ? 'Continuous Conversation (Gemini Live)'
-                      : 'தொடர் உரையாடல் முறை (Gemini Live Mode)'}
-                  </span>
-                </button>
-              </div>
-
               {/* Voice Quick Actions (Adapts to English & Tamil) */}
               <div className="tamil-quick-chips-wrapper">
                 <span className="chips-label">
-                  {language === 'en-IN'
-                    ? 'Quick Prompts (English):'
-                    : 'தமிழில் கேட்கலாம்:'}
+                  {languageChoice === 'tanglish'
+                    ? 'Quick Prompts (Tanglish):'
+                    : language === 'en-IN'
+                      ? 'Quick Prompts (English):'
+                      : 'தமிழில் கேட்கலாம்:'}
                 </span>
                 <div className="tamil-chips-row">
                   {currentChips.map((chip, idx) => (

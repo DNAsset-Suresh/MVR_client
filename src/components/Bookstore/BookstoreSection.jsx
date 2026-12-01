@@ -7,10 +7,7 @@ import {
   IconSearch,
   IconClose,
   IconCheck,
-  IconSparkle,
-  IconShield,
-  IconTruck,
-  IconAward
+  IconSparkle
 } from '../Icons';
 import './Bookstore.css';
 
@@ -34,7 +31,7 @@ const INITIAL_BOOKS = [
     format: 'Paperback Edition (180 Pages)',
     pages: 180,
     language: 'Tamil',
-    badge: 'Bestseller',
+    badge: null,
     isbn: '978-81-954001-1-4',
     cover_image: '/book-vizhumun-ezhumin.jpg',
     order_contact: '9751815145'
@@ -53,7 +50,7 @@ const INITIAL_BOOKS = [
     format: 'Paperback Edition (112 Pages)',
     pages: 112,
     language: 'Tamil',
-    badge: 'Youth Choice',
+    badge: null,
     isbn: '978-81-954001-2-1',
     cover_image: '/book-oru-nimidakkathai.jpg',
     order_contact: '9751815145'
@@ -72,7 +69,7 @@ const INITIAL_BOOKS = [
     format: 'Paperback Edition (119 Pages)',
     pages: 119,
     language: 'Tamil',
-    badge: 'Limited Stock',
+    badge: null,
     isbn: '978-81-954001-3-8',
     cover_image: '/book-oru-nimidak-kavithai.jpg',
     order_contact: '9751815145'
@@ -91,7 +88,7 @@ const INITIAL_BOOKS = [
     format: 'Paperback Edition (100 கதைகள்)',
     pages: 120,
     language: 'Tamil',
-    badge: 'Signature Edition',
+    badge: null,
     isbn: '978-81-954001-4-5',
     cover_image: '/book-oru-nimidakkathai-part1.jpg',
     order_contact: '9751815145'
@@ -110,7 +107,7 @@ const INITIAL_BOOKS = [
     format: 'Paperback Edition (100 கதைகள்)',
     pages: 125,
     language: 'Tamil',
-    badge: 'Must Read',
+    badge: null,
     isbn: '978-81-954001-5-2',
     cover_image: '/book-oru-nimidakkathai-part2.jpg',
     order_contact: '9751815145'
@@ -129,7 +126,7 @@ const INITIAL_BOOKS = [
     format: 'Paperback Edition (194 Pages)',
     pages: 194,
     language: 'Tamil',
-    badge: 'Corporate Standard',
+    badge: null,
     isbn: '978-81-954001-6-9',
     cover_image: '/book-kaathirungal-kaadhalipom.jpg',
     order_contact: '9751815145'
@@ -363,7 +360,138 @@ export const BookstoreSection = () => {
     });
   }, [books, selectedCategory, searchQuery]);
 
-  const totalCartCount = cartItems.reduce((acc, it) => acc + it.quantity, 0);
+  const isMarquee = filteredBooks.length > 1;
+
+  const renderBookCard = (book, isClone = false) => {
+    const currentQty = itemQuantities[book.id] || 1;
+    const discountPercent = Math.round(((book.mrp - book.price) / book.mrp) * 100);
+    const interactiveTab = isClone ? -1 : 0;
+
+    return (
+      <article key={isClone ? `${book.id}-clone` : book.id} className="book-card-item">
+        {/* Top Cover Visual */}
+        <div
+          className="book-card-cover-container"
+          onClick={() => {
+            setSelectedBook(book);
+            setDetailsModalOpen(true);
+          }}
+          role="button"
+          tabIndex={interactiveTab}
+          aria-label={`View details for ${book.title}`}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              setSelectedBook(book);
+              setDetailsModalOpen(true);
+            }
+          }}
+        >
+          <BookCover
+            id={book.id}
+            title={book.title}
+            category={book.category}
+            badge={book.badge}
+            format={book.format}
+            coverImage={book.cover_image}
+            width={136}
+            height={194}
+          />
+          <div className="cover-hover-overlay">
+            <span className="cover-hover-text">Quick View</span>
+          </div>
+        </div>
+
+        {/* Book Card Details */}
+        <div className="book-card-body">
+          <div className="card-category-row">
+            <span className="card-category-badge">{book.category}</span>
+            <span className={`card-stock-status ${book.stock_quantity < 20 ? 'stock-warning' : 'stock-ok'}`}>
+              {book.stock_quantity < 20 ? `Only ${book.stock_quantity} left` : 'In Stock'}
+            </span>
+          </div>
+
+          <h3
+            className="card-book-title"
+            title={book.title}
+            onClick={() => {
+              setSelectedBook(book);
+              setDetailsModalOpen(true);
+            }}
+          >
+            {book.title}
+          </h3>
+
+          {/* Pricing Block */}
+          <div className="card-pricing-block">
+            <div className="price-tag-wrap">
+              <span className="card-price">₹{book.price}</span>
+              <span className="card-mrp">₹{book.mrp}</span>
+              <span className="card-discount-badge">{discountPercent}% OFF</span>
+            </div>
+            <div className="card-qty-selector">
+              <button
+                type="button"
+                className="qty-btn"
+                tabIndex={interactiveTab}
+                disabled={currentQty <= 1}
+                onClick={() =>
+                  setItemQuantities((prev) => ({
+                    ...prev,
+                    [book.id]: Math.max(1, currentQty - 1)
+                  }))
+                }
+                aria-label="Decrease quantity"
+              >
+                -
+              </button>
+              <span className="qty-value">{currentQty}</span>
+              <button
+                type="button"
+                className="qty-btn"
+                tabIndex={interactiveTab}
+                disabled={currentQty >= Math.min(20, book.stock_quantity)}
+                onClick={() =>
+                  setItemQuantities((prev) => ({
+                    ...prev,
+                    [book.id]: Math.min(book.stock_quantity, currentQty + 1)
+                  }))
+                }
+                aria-label="Increase quantity"
+              >
+                +
+              </button>
+            </div>
+          </div>
+
+          {/* Actions Bar */}
+          <div className="card-actions-wrapper">
+            <div className="card-buttons-trio">
+              <button
+                type="button"
+                className="btn btn-card-cart"
+                tabIndex={interactiveTab}
+                onClick={() => addToCart(book, currentQty)}
+                disabled={book.stock_quantity <= 0}
+              >
+                <IconSparkle size={14} />
+                <span>Add to Cart</span>
+              </button>
+
+              <button
+                type="button"
+                className="btn btn-card-buy"
+                tabIndex={interactiveTab}
+                onClick={() => handleBuyNow(book, currentQty)}
+                disabled={book.stock_quantity <= 0}
+              >
+                Buy Now
+              </button>
+            </div>
+          </div>
+        </div>
+      </article>
+    );
+  };
 
   return (
     <section id="bookstore" className="bookstore-section" aria-label="Book Purchase">
@@ -380,56 +508,28 @@ export const BookstoreSection = () => {
         <div className="bookstore-header-center">
           <div className="bookstore-eyebrow">
             <span className="eyebrow-beacon" />
-            <span>OFFICIAL AUTHOR STORE · MADURAI V RAMAKRISHNAN</span>
+            <span>OFFICIAL AUTHOR STORE</span>
           </div>
 
           <h2 className="bookstore-title">
             Book <span className="title-highlight">Purchase</span>
           </h2>
-
-          <div className="bookstore-tamil-subtitle">
-            மதுரை V. ராமகிருஷ்ணன் அவர்களின் அதிகாரப்பூர்வ நூல்கள்
-          </div>
-
-          <p className="bookstore-description">
-            Explore authored masterworks on leadership, youth resilience, public speaking mastery, and self-transformation. Order official signed editions directly with verified doorstep delivery across India.
-          </p>
-
-          {/* Core Trust Badges */}
-          <div className="bookstore-trust-row">
-            <div className="trust-pill">
-              <IconAward size={16} className="pill-icon" />
-              <span>100% Genuine Author Editions</span>
-            </div>
-            <div className="trust-pill">
-              <IconTruck size={16} className="pill-icon" />
-              <span>Free Delivery on Orders Over ₹500</span>
-            </div>
-            <div className="trust-pill">
-              <IconShield size={16} className="pill-icon" />
-              <span>256-Bit SSL Secure Razorpay Checkout</span>
-            </div>
-          </div>
         </div>
 
-        {/* =========================================================================
-            SPECIAL COMBO OFFERS SECTION · சிறப்பு காம்போ சலுகைகள்
-            ========================================================================= */}
+        {/* Special Combo Offers */}
         <section className="bookstore-combos-section" aria-label="Special Combo Offers">
           <div className="combos-header">
             <div className="combos-eyebrow">
-              <span className="combos-eyebrow-icon">🔥</span>
-              <span>SPECIAL COMBO OFFERS · சிறப்பு காம்போ சலுகைகள்</span>
+              <span>SPECIAL COMBO OFFERS</span>
             </div>
             <h3 className="combos-title">
-              மதுரை V. ராமகிருஷ்ணன் அவர்களின் வாழ்வியல் நூல்கள் சிறப்பு காம்போ சலுகையில்!
+              Special 3-Book Combo Sets
             </h3>
           </div>
 
           <div className="combos-grid">
             {combos.map((combo) => {
               const discountPercent = Math.round(((combo.mrp - combo.price) / combo.mrp) * 100);
-              const waMessage = encodeURIComponent(`வணக்கம், எனக்கு "${combo.title}" காம்போ ஆஃபர் புத்தகம் வேண்டும்.`);
 
               return (
                 <article
@@ -438,7 +538,7 @@ export const BookstoreSection = () => {
                 >
                   {combo.popular && (
                     <div className="combo-popular-ribbon">
-                      <span>⭐ MOST POPULAR · மக்கள் அதிகம் வாங்கும் தொகுப்பு</span>
+                      <span>MOST POPULAR</span>
                     </div>
                   )}
 
@@ -470,7 +570,7 @@ export const BookstoreSection = () => {
                         <div className="combo-poster-sheen" aria-hidden="true" />
                       </div>
                       <div className="combo-view-details-hover">
-                        <span>Quick View Poster</span>
+                        <span>Quick View</span>
                       </div>
                     </div>
                   ) : (
@@ -507,7 +607,7 @@ export const BookstoreSection = () => {
                         ))}
                       </div>
                       <div className="combo-view-details-hover">
-                        <span>Quick View Bundle</span>
+                        <span>Quick View</span>
                       </div>
                     </div>
                   )}
@@ -518,35 +618,16 @@ export const BookstoreSection = () => {
                       <span className="combo-badge-pill">{combo.badge}</span>
                     </div>
 
-                    <h4 className="combo-title" title={combo.title}>
+                    <h4
+                      className="combo-title"
+                      title={combo.title}
+                      onClick={() => {
+                        setSelectedBook(combo);
+                        setDetailsModalOpen(true);
+                      }}
+                    >
                       {combo.title}
                     </h4>
-
-                    {combo.title_tamil && (
-                      <div className="combo-tamil-title">
-                        {combo.title_tamil}
-                      </div>
-                    )}
-
-                    <p className="combo-desc">
-                      {combo.description}
-                    </p>
-
-                    {/* Included Titles Checklist */}
-                    <div className="combo-included-box">
-                      <div className="combo-included-heading">
-                        <IconSparkle size={13} className="sparkle-icon" />
-                        <span>இந்த காம்போவில் அடங்கியுள்ளவை ({combo.items_included?.length || 0} நூல்கள்):</span>
-                      </div>
-                      <ul className="combo-included-items">
-                        {combo.items_included?.map((title, i) => (
-                          <li key={i} className="combo-included-item">
-                            <IconCheck size={14} className="combo-check-icon" />
-                            <span>{title}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
 
                     {/* Pricing Box */}
                     <div className="combo-pricing-wrap">
@@ -559,19 +640,6 @@ export const BookstoreSection = () => {
                       </div>
                     </div>
 
-                    {/* Direct WhatsApp / Phone Order Link */}
-                    <div className="combo-direct-order-row">
-                      <a
-                        href={`https://wa.me/919751815145?text=${waMessage}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="combo-whatsapp-link"
-                        title="Order via WhatsApp"
-                      >
-                        <span>💬 Order via WhatsApp: <strong>9751815145</strong></span>
-                      </a>
-                    </div>
-
                     {/* Action Buttons */}
                     <div className="combo-actions">
                       <button
@@ -579,8 +647,8 @@ export const BookstoreSection = () => {
                         className="btn btn-combo-cart"
                         onClick={() => addToCart(combo, 1)}
                       >
-                        <IconSparkle size={15} />
-                        <span>Add Combo to Cart</span>
+                        <IconSparkle size={14} />
+                        <span>Add to Cart</span>
                       </button>
 
                       <button
@@ -588,7 +656,7 @@ export const BookstoreSection = () => {
                         className="btn btn-combo-buy"
                         onClick={() => handleBuyNow(combo, 1)}
                       >
-                        Buy Combo Now
+                        Buy Now
                       </button>
                     </div>
                   </div>
@@ -597,15 +665,6 @@ export const BookstoreSection = () => {
             })}
           </div>
         </section>
-
-        {/* Divider & Individual Catalog Header */}
-        <div className="bookstore-catalog-divider">
-          <div className="catalog-divider-line" />
-          <div className="catalog-divider-badge">
-            <span>📖 INDIVIDUAL BOOKS CATALOG · தனி நூல்கள் பட்டியல்</span>
-          </div>
-          <div className="catalog-divider-line" />
-        </div>
 
         {/* Filter and Search Bar */}
         <div className="bookstore-filter-bar">
@@ -669,180 +728,23 @@ export const BookstoreSection = () => {
               Reset Filters
             </button>
           </div>
+        ) : isMarquee ? (
+          <div className="books-marquee-viewport" aria-label="Book Catalogue Carousel">
+            <div className="books-marquee-track">
+              <div className="books-marquee-group">
+                {filteredBooks.map((book) => renderBookCard(book, false))}
+              </div>
+              <div className="books-marquee-group" aria-hidden="true">
+                {filteredBooks.map((book) => renderBookCard(book, true))}
+              </div>
+            </div>
+          </div>
         ) : (
-          <div className="books-product-grid">
-            {filteredBooks.map((book) => {
-              const currentQty = itemQuantities[book.id] || 1;
-              const discountPercent = Math.round(((book.mrp - book.price) / book.mrp) * 100);
-
-              return (
-                <article key={book.id} className="book-card-item">
-                  {/* Top Cover Visual */}
-                  <div
-                    className="book-card-cover-container"
-                    onClick={() => {
-                      setSelectedBook(book);
-                      setDetailsModalOpen(true);
-                    }}
-                    role="button"
-                    tabIndex={0}
-                    aria-label={`View details for ${book.title}`}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        setSelectedBook(book);
-                        setDetailsModalOpen(true);
-                      }
-                    }}
-                  >
-                    <BookCover
-                      id={book.id}
-                      title={book.title}
-                      category={book.category}
-                      badge={book.badge}
-                      format={book.format}
-                      coverImage={book.cover_image}
-                      width={180}
-                      height={260}
-                    />
-                    <div className="cover-hover-overlay">
-                      <span className="cover-hover-text">Quick View Details</span>
-                    </div>
-                  </div>
-
-                  {/* Book Card Details */}
-                  <div className="book-card-body">
-                    <div className="card-category-row">
-                      <span className="card-category-badge">{book.category}</span>
-                      <span className="card-format-text">{book.format || 'Hardcover'}</span>
-                    </div>
-
-                    <h3 className="card-book-title" title={book.title}>
-                      {book.title}
-                    </h3>
-
-                    {book.title_tamil && (
-                      <div className="card-tamil-title">
-                        {book.title_tamil}
-                      </div>
-                    )}
-
-                    <div className="card-author">
-                      By <strong>{book.author}</strong>
-                    </div>
-
-                    <p className="card-description">
-                      {book.description}
-                    </p>
-
-                    {/* Pricing Block */}
-                    <div className="card-pricing-block">
-                      <div className="price-tag-wrap">
-                        <span className="card-price">₹{book.price}</span>
-                        <span className="card-mrp">₹{book.mrp}</span>
-                        <span className="card-discount-badge">{discountPercent}% OFF</span>
-                      </div>
-                      <span className={`card-stock-status ${book.stock_quantity < 20 ? 'stock-warning' : 'stock-ok'}`}>
-                        {book.stock_quantity < 20 ? `Limited (${book.stock_quantity} left)` : 'In Stock'}
-                      </span>
-                    </div>
-
-                    {/* Quantity & Actions Bar */}
-                    <div className="card-actions-wrapper">
-                      <div className="card-qty-row">
-                        <span className="card-qty-label">Qty:</span>
-                        <div className="card-qty-selector">
-                          <button
-                            type="button"
-                            className="qty-btn"
-                            disabled={currentQty <= 1}
-                            onClick={() =>
-                              setItemQuantities((prev) => ({
-                                ...prev,
-                                [book.id]: Math.max(1, currentQty - 1)
-                              }))
-                            }
-                            aria-label="Decrease quantity"
-                          >
-                            -
-                          </button>
-                          <span className="qty-value">{currentQty}</span>
-                          <button
-                            type="button"
-                            className="qty-btn"
-                            disabled={currentQty >= Math.min(20, book.stock_quantity)}
-                            onClick={() =>
-                              setItemQuantities((prev) => ({
-                                ...prev,
-                                [book.id]: Math.min(book.stock_quantity, currentQty + 1)
-                              }))
-                            }
-                            aria-label="Increase quantity"
-                          >
-                            +
-                          </button>
-                        </div>
-                      </div>
-
-                      <div className="card-buttons-trio">
-                        <button
-                          type="button"
-                          className="btn btn-card-details"
-                          onClick={() => {
-                            setSelectedBook(book);
-                            setDetailsModalOpen(true);
-                          }}
-                        >
-                          View Details
-                        </button>
-
-                        <button
-                          type="button"
-                          className="btn btn-card-cart"
-                          onClick={() => addToCart(book, currentQty)}
-                          disabled={book.stock_quantity <= 0}
-                        >
-                          <IconSparkle size={15} />
-                          <span>Add to Cart</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          className="btn btn-card-buy"
-                          onClick={() => handleBuyNow(book, currentQty)}
-                          disabled={book.stock_quantity <= 0}
-                        >
-                          Buy Now
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
+          <div className="books-product-single">
+            {filteredBooks.map((book) => renderBookCard(book, false))}
           </div>
         )}
       </div>
-
-      {/* Floating Shopping Cart Launcher Badge */}
-      <button
-        type="button"
-        className="floating-cart-launcher"
-        onClick={() => setCartDrawerOpen(true)}
-        aria-label={`Open shopping cart with ${totalCartCount} items`}
-      >
-        <div className="launcher-icon-wrap">
-          <span className="launcher-cart-icon">🛒</span>
-          {totalCartCount > 0 && (
-            <span className="launcher-badge-count">{totalCartCount}</span>
-          )}
-        </div>
-        <div className="launcher-text-wrap">
-          <span className="launcher-label">Cart</span>
-          <span className="launcher-amount">
-            ₹{cartItems.reduce((acc, it) => acc + it.price * it.quantity, 0)}
-          </span>
-        </div>
-      </button>
 
       {/* Book Details Modal */}
       <BookDetailsModal

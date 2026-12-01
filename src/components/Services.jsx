@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
 import { IconBriefcase, IconYouth, IconTeam, IconArrowRight, IconCheck, IconClose } from './Icons';
+import corporateStageImg from '../assets/speaker-podium.jpg';
+import youthStageImg from '../assets/pattimandram-special.jpg';
+import teamStageImg from '../assets/speaker-mvr.jpg';
 
 export const Services = () => {
   const [selectedService, setSelectedService] = useState(null);
@@ -9,9 +12,10 @@ export const Services = () => {
       id: 'corporate',
       title: 'Corporate Workshops',
       icon: IconBriefcase,
+      image: corporateStageImg,
       color: 'blue',
       badge: 'Executive & Enterprises',
-      shortDesc: 'High-impact corporate workshops to accelerate ownership, executive communication, and high-trust leadership culture.',
+      shortDesc: 'Ownership, executive communication, and leadership workshops for teams.',
       fullDesc: 'Custom-designed for corporate executives, managers, and cross-functional teams. Topics focus on navigating high-pressure environments, fostering strategic alignment, cultivating visionary communication, and building psychological safety across global operations.',
       highlights: [
         'Strategic Alignment & Accountability',
@@ -25,9 +29,10 @@ export const Services = () => {
       id: 'youth',
       title: 'Youth Motivation',
       icon: IconYouth,
+      image: youthStageImg,
       color: 'coral',
       badge: 'Universities & Youth Summits',
-      shortDesc: 'Electrifying sessions tailored to ignite self-belief, future-ready focus, academic resilience, and career courage in students.',
+      shortDesc: 'High-energy sessions building self-belief, focus, and resilience in students.',
       fullDesc: 'Tailored specifically for universities, colleges, and youth forums. Designed to dispel career anxiety, inspire disciplined action, overcome fear of failure, and instill strong character ethics alongside modern technological ambition.',
       highlights: [
         'Overcoming Failure & Mental Blocks',
@@ -41,9 +46,10 @@ export const Services = () => {
       id: 'teambuilding',
       title: 'Team Building',
       icon: IconTeam,
+      image: teamStageImg,
       color: 'amber',
       badge: 'Teams & Departments',
-      shortDesc: 'Dynamic team synergy experiences crafted to dismantle departmental silos and unleash collaborative peak performance.',
+      shortDesc: 'Experiential workshops to break silos and elevate team collaboration.',
       fullDesc: 'An experiential session blending stage storytelling with dynamic interactive activities. Teams learn the nuances of cross-generational synergy, empathetic listening, constructive conflict resolution, and shared mission commitment.',
       highlights: [
         'Breaking Communication Silos',
@@ -59,11 +65,8 @@ export const Services = () => {
     <section id="services" className="services-section">
       <div className="container">
         <div className="section-header">
-          <span className="section-tag">Services Section</span>
-          <h2 className="section-title">Tailored Speaking Services</h2>
-          <p className="section-subtitle">
-            Every presentation is customized to your audience's unique challenges, industry dynamics, and strategic growth goals.
-          </p>
+          <span className="section-tag">Services</span>
+          <h2 className="section-title">Speaking Services</h2>
         </div>
 
         <div className="services-grid">
@@ -71,14 +74,17 @@ export const Services = () => {
             const Icon = service.icon;
             return (
               <div key={service.id} className={`service-card card-accent-${service.color}`}>
+                <div className="service-card-visual">
+                  <img src={service.image} alt={service.title} loading="lazy" />
+                  <span className="service-visual-badge">{service.badge}</span>
+                </div>
                 <div className="service-card-header">
                   <div className={`service-icon-box bg-icon-${service.color}`}>
-                    <Icon size={26} />
+                    <Icon size={20} />
                   </div>
-                  <span className="service-badge">{service.badge}</span>
+                  <h3 className="service-title">{service.title}</h3>
                 </div>
 
-                <h3 className="service-title">{service.title}</h3>
                 <p className="service-description">{service.shortDesc}</p>
 
                 <div className="service-actions">
@@ -88,10 +94,10 @@ export const Services = () => {
                     onClick={() => setSelectedService(service)}
                   >
                     <span>Learn More</span>
-                    <IconArrowRight size={16} />
+                    <IconArrowRight size={14} />
                   </button>
                   <a href="#booking" className="service-quick-book-link">
-                    Book This &rarr;
+                    Book &rarr;
                   </a>
                 </div>
               </div>
@@ -126,7 +132,7 @@ export const Services = () => {
 
               <div className="modal-body">
                 <p className="modal-full-desc">{selectedService.fullDesc}</p>
-                
+
                 <h4 className="modal-highlights-heading">Key Session Takeaways:</h4>
                 <ul className="modal-highlights-list">
                   {selectedService.highlights.map((h, i) => (

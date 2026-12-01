@@ -1,15 +1,13 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { 
-  IconSparkle, 
-  IconPlay, 
-  IconExternalLink, 
+import React, { useState } from 'react';
+import {
+  IconSparkle,
+  IconPlay,
+  IconExternalLink,
   IconClose,
   IconClock,
   IconYoutube,
   IconInstagram,
-  IconFacebook,
-  IconChevronLeft,
-  IconChevronRight
+  IconFacebook
 } from './Icons';
 import speakerMvrImg from '../assets/speaker-mvr.jpg';
 import pattimandramImg from '../assets/pattimandram-special.jpg';
@@ -32,42 +30,6 @@ export const MediaSection = () => {
   const closeVideoModal = () => {
     setActiveVideoModal(null);
     setIsPlayingVideo(false);
-  };
-
-  // Social Channels Connect Bar Horizontal Scroll
-  const channelsRef = useRef(null);
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(true);
-
-  const checkChannelsScroll = () => {
-    if (channelsRef.current) {
-      const { scrollLeft, scrollWidth, clientWidth } = channelsRef.current;
-      setCanScrollLeft(scrollLeft > 10);
-      setCanScrollRight(scrollLeft < scrollWidth - clientWidth - 10);
-    }
-  };
-
-  useEffect(() => {
-    checkChannelsScroll();
-    const el = channelsRef.current;
-    if (el) {
-      el.addEventListener('scroll', checkChannelsScroll, { passive: true });
-      window.addEventListener('resize', checkChannelsScroll);
-      return () => {
-        el.removeEventListener('scroll', checkChannelsScroll);
-        window.removeEventListener('resize', checkChannelsScroll);
-      };
-    }
-  }, []);
-
-  const scrollChannels = (direction) => {
-    if (channelsRef.current) {
-      const step = 380;
-      channelsRef.current.scrollBy({
-        left: direction === 'left' ? -step : step,
-        behavior: 'smooth'
-      });
-    }
   };
 
   // YouTube Speech Video Highlights
@@ -143,7 +105,7 @@ export const MediaSection = () => {
       image: reelDfKG8G6gMgIImg,
       isVertical: true,
       views: '520K+ Plays',
-      language: 'தமிழ் (Tamil)',
+      language: 'தமிழ்',
       description: 'குழந்தைகளின் தனித்துவமான திறமைகளை இனம் கண்டு, அவர்களை நேர்மறையாக வழிநடத்துவது குறித்த மதுரை வெ.இராமகிருஷ்ணன் அவர்களின் இதயத்தைத் தொடும் ஒரு நிமிடக் கதை.',
       thumbnailGradient: 'linear-gradient(135deg, #833ab4 0%, #fd1d1d 50%, #fcb045 100%)',
       previewQuote: ''
@@ -159,12 +121,93 @@ export const MediaSection = () => {
       image: reelDe6SWNDFNiMImg,
       isVertical: true,
       views: '410K+ Plays',
-      language: 'தமிழ் (Tamil)',
+      language: 'தமிழ்',
       description: 'பாரத ரத்னா டாக்டர் ஏ.பி.ஜே. அப்துல் கலாம் அவர்களின் வாழ்வில் நடந்த அழகான நெகிழ்ச்சியான சம்பவம் மற்றும் வாழ்வின் மிகச்சிறந்த கண்டுபிடிப்பு குறித்த மதுரை வெ.இராமகிருஷ்ணன் அவர்களின் உத்வேக உரை.',
       thumbnailGradient: 'linear-gradient(135deg, #405de6 0%, #833ab4 50%, #e1306c 100%)',
       previewQuote: ''
     }
   ];
+
+  const renderYoutubeCard = (reel, isClone = false) => {
+    const interactiveTab = isClone ? -1 : 0;
+
+    return (
+      <div key={isClone ? `${reel.id}-clone` : reel.id} className="media-reel-card">
+        {/* Thumbnail / Visual Backdrop */}
+        <div
+          className="media-reel-poster"
+          style={{ background: reel.thumbnailGradient }}
+          onClick={() => openVideoModal(reel, Boolean(reel.youtubeId))}
+          role="button"
+          tabIndex={interactiveTab}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              openVideoModal(reel, Boolean(reel.youtubeId));
+            }
+          }}
+          aria-label={`Play highlight reel: ${reel.title}`}
+        >
+          {reel.image && (
+            <img
+              src={reel.image}
+              alt={reel.title}
+              className="reel-poster-image"
+            />
+          )}
+          <div className={`reel-poster-overlay ${reel.image ? 'has-poster-image' : ''}`}>
+            <div className="reel-play-btn-pulse">
+              <div className="reel-play-icon-wrap">
+                <IconPlay size={18} className="play-triangle" />
+              </div>
+            </div>
+          </div>
+
+          {reel.duration && (
+            <div className="reel-top-badges reel-top-badges-end">
+              <span className="reel-duration-tag">
+                <IconClock size={11} style={{ display: 'inline', marginRight: 4 }} />
+                {reel.duration}
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* Card Body */}
+        <div className="media-reel-body">
+          <h4
+            className="media-reel-heading"
+            title={reel.title}
+            onClick={() => openVideoModal(reel, Boolean(reel.youtubeId))}
+          >
+            {reel.title}
+          </h4>
+          <div className="media-reel-footer">
+            <button
+              type="button"
+              className="btn-reel-play-action"
+              tabIndex={interactiveTab}
+              onClick={() => openVideoModal(reel, Boolean(reel.youtubeId))}
+            >
+              <IconPlay size={14} />
+              <span>Watch</span>
+            </button>
+            <a
+              href={reel.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-reel-external-yt"
+              tabIndex={interactiveTab}
+              title="Watch on YouTube"
+            >
+              <IconYoutube size={13} />
+              <span>YouTube</span>
+              <IconExternalLink size={11} />
+            </a>
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   return (
     <section id="media" className="media-section" aria-label="Media Highlights Gallery">
@@ -176,27 +219,13 @@ export const MediaSection = () => {
             Media Gallery
           </span>
           <h2 className="section-title">Media Highlights</h2>
-          <p className="section-subtitle">
-            Experience the energy, conviction, and transformative resonance of Madurai V Ramakrishnan through video reels, speeches, and media highlights.
-          </p>
+
         </div>
 
         {/* Official Social Channels Connect Bar */}
         <div className="media-channels-wrapper">
-          <button
-            type="button"
-            className={`channels-scroll-btn channels-scroll-left ${!canScrollLeft ? 'is-hidden' : ''}`}
-            onClick={() => scrollChannels('left')}
-            aria-label="Scroll social channels left"
-            title="Scroll left"
-          >
-            <IconChevronLeft size={20} />
-          </button>
-
           <div
-            ref={channelsRef}
             className="media-channels-connect-bar"
-            tabIndex={0}
             role="region"
             aria-label="Official Social Channels"
           >
@@ -208,15 +237,15 @@ export const MediaSection = () => {
               aria-label="Visit Madurai V Ramakrishnan Official YouTube Channel"
             >
               <div className="channel-icon-wrap yt-wrap">
-                <IconYoutube size={26} />
+                <IconYoutube size={22} />
               </div>
               <div className="channel-info">
-                <span className="channel-sub">Official YouTube Channel</span>
+                <span className="channel-sub">YouTube</span>
                 <h4 className="channel-name">Madurai V Ramakrishnan</h4>
               </div>
               <span className="btn-channel-action">
-                <span>Watch on YouTube</span>
-                <IconExternalLink size={13} />
+                <span>Watch</span>
+                <IconExternalLink size={12} />
               </span>
             </a>
 
@@ -228,15 +257,15 @@ export const MediaSection = () => {
               aria-label="Visit Madurai V Ramakrishnan Official Instagram"
             >
               <div className="channel-icon-wrap ig-wrap">
-                <IconInstagram size={24} />
+                <IconInstagram size={20} />
               </div>
               <div className="channel-info">
-                <span className="channel-sub">Official Instagram</span>
+                <span className="channel-sub">Instagram</span>
                 <h4 className="channel-name">@madurai.ramakrishnan</h4>
               </div>
               <span className="btn-channel-action">
-                <span>Follow on Instagram</span>
-                <IconExternalLink size={13} />
+                <span>Follow</span>
+                <IconExternalLink size={12} />
               </span>
             </a>
 
@@ -248,28 +277,18 @@ export const MediaSection = () => {
               aria-label="Visit Madurai V Ramakrishnan Official Facebook Page"
             >
               <div className="channel-icon-wrap fb-wrap">
-                <IconFacebook size={24} />
+                <IconFacebook size={20} />
               </div>
               <div className="channel-info">
-                <span className="channel-sub">Official Facebook</span>
+                <span className="channel-sub">Facebook</span>
                 <h4 className="channel-name">@madurai.ramakrishnan</h4>
               </div>
               <span className="btn-channel-action">
-                <span>Follow on Facebook</span>
-                <IconExternalLink size={13} />
+                <span>Follow</span>
+                <IconExternalLink size={12} />
               </span>
             </a>
           </div>
-
-          <button
-            type="button"
-            className={`channels-scroll-btn channels-scroll-right ${!canScrollRight ? 'is-hidden' : ''}`}
-            onClick={() => scrollChannels('right')}
-            aria-label="Scroll social channels right"
-            title="Scroll right"
-          >
-            <IconChevronRight size={20} />
-          </button>
         </div>
 
         {/* Tab Controls */}
@@ -310,100 +329,19 @@ export const MediaSection = () => {
           <div className="media-block">
             <div className="media-block-header">
               <div className="media-block-title-wrap">
-                <span className="media-block-badge badge-yt">
-                  <IconYoutube size={14} /> YouTube Videos
-                </span>
-                <h3 className="media-block-title">Featured YouTube Speeches &amp; Stage Energy</h3>
+                <h3 className="media-block-title">Featured YouTube Speeches</h3>
               </div>
             </div>
 
-            <div className="media-reels-grid">
-              {videoReels.map((reel) => (
-                <div key={reel.id} className="media-reel-card">
-                  {/* Thumbnail / Visual Backdrop */}
-                  <div
-                    className="media-reel-poster"
-                    style={{ background: reel.thumbnailGradient }}
-                    onClick={() => openVideoModal(reel, Boolean(reel.youtubeId))}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        openVideoModal(reel, Boolean(reel.youtubeId));
-                      }
-                    }}
-                    aria-label={`Play highlight reel: ${reel.title}`}
-                  >
-                    {reel.image && (
-                      <img
-                        src={reel.image}
-                        alt={reel.title}
-                        className="reel-poster-image"
-                      />
-                    )}
-                    <div className={`reel-poster-overlay ${reel.image ? 'has-poster-image' : ''}`}>
-                      <div className="reel-play-btn-pulse">
-                        <div className="reel-play-icon-wrap">
-                          <IconPlay size={22} className="play-triangle" />
-                        </div>
-                      </div>
-                      {reel.previewQuote ? (
-                        <div className="reel-poster-quote">
-                          <p>{reel.previewQuote}</p>
-                        </div>
-                      ) : null}
-                    </div>
-
-                    <div className="reel-top-badges">
-                      <span className="reel-badge-tag badge-youtube">
-                        <IconYoutube size={12} style={{ display: 'inline', marginRight: 4, verticalAlign: 'middle' }} />
-                        {reel.badge}
-                      </span>
-                      {reel.duration && (
-                        <span className="reel-duration-tag">
-                          <IconClock size={12} style={{ display: 'inline', marginRight: 4 }} />
-                          {reel.duration}
-                        </span>
-                      )}
-                    </div>
-
-                    {(reel.language || reel.views) ? (
-                      <div className="reel-bottom-bar">
-                        {reel.language ? <span className="reel-language-tag">{reel.language}</span> : null}
-                        {reel.views ? <span className="reel-views-tag">{reel.views}</span> : null}
-                      </div>
-                    ) : null}
-                  </div>
-
-                  {/* Card Body */}
-                  <div className="media-reel-body">
-                    <span className="media-reel-event">{reel.event}</span>
-                    <h4 className="media-reel-heading">{reel.title}</h4>
-                    <p className="media-reel-desc">{reel.description}</p>
-                    <div className="media-reel-footer">
-                      <button
-                        type="button"
-                        className="btn-reel-play-action"
-                        onClick={() => openVideoModal(reel, Boolean(reel.youtubeId))}
-                      >
-                        <IconPlay size={15} />
-                        <span>Watch Video</span>
-                      </button>
-                      <a
-                        href={reel.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn-reel-external-yt"
-                        title="Watch on YouTube"
-                      >
-                        <IconYoutube size={14} />
-                        <span>YouTube</span>
-                        <IconExternalLink size={12} />
-                      </a>
-                    </div>
-                  </div>
+            <div className="media-marquee-viewport" aria-label="Featured YouTube Speeches Carousel">
+              <div className="media-marquee-track">
+                <div className="media-marquee-group">
+                  {videoReels.map((reel) => renderYoutubeCard(reel, false))}
                 </div>
-              ))}
+                <div className="media-marquee-group" aria-hidden="true">
+                  {videoReels.map((reel) => renderYoutubeCard(reel, true))}
+                </div>
+              </div>
             </div>
           </div>
         )}
@@ -413,12 +351,8 @@ export const MediaSection = () => {
           <div className="media-block">
             <div className="media-block-header">
               <div className="media-block-title-wrap">
-                <span className="media-block-badge badge-ig">
-                  <IconInstagram size={14} /> Instagram Reels
-                </span>
-                <h3 className="media-block-title">Daily Motivation &amp; 1-Minute Wisdom Reels</h3>
+                <h3 className="media-block-title">Instagram Reels</h3>
               </div>
-              <span className="media-block-count">1,200+ One Minute Stories &amp; Viral Clips</span>
             </div>
 
             <div className="media-reels-grid">
@@ -463,45 +397,37 @@ export const MediaSection = () => {
                     <div className={`reel-poster-overlay ${reel.image ? 'has-poster-image' : ''}`}>
                       <div className="reel-play-btn-pulse">
                         <div className="reel-play-icon-wrap ig-play-wrap">
-                          <IconPlay size={22} className="play-triangle" />
+                          <IconPlay size={18} className="play-triangle" />
                         </div>
                       </div>
-                      {reel.previewQuote ? (
-                        <div className="reel-poster-quote">
-                          <p>{reel.previewQuote}</p>
-                        </div>
-                      ) : null}
                     </div>
 
-                    <div className="reel-top-badges">
-                      <span className="reel-badge-tag badge-instagram">
-                        <IconInstagram size={12} style={{ display: 'inline', marginRight: 4, verticalAlign: 'middle' }} />
-                        {reel.badge}
-                      </span>
-                      <span className="reel-duration-tag">
-                        <IconClock size={12} style={{ display: 'inline', marginRight: 4 }} />
-                        {reel.duration}
-                      </span>
-                    </div>
-
-                    <div className="reel-bottom-bar">
-                      <span className="reel-language-tag">{reel.language}</span>
-                      <span className="reel-views-tag">{reel.views}</span>
-                    </div>
+                    {reel.duration && (
+                      <div className="reel-top-badges reel-top-badges-end">
+                        <span className="reel-duration-tag">
+                          <IconClock size={11} style={{ display: 'inline', marginRight: 4 }} />
+                          {reel.duration}
+                        </span>
+                      </div>
+                    )}
                   </div>
 
                   {/* Card Body */}
                   <div className="media-reel-body">
-                    <span className="media-reel-event">{reel.event}</span>
-                    <h4 className="media-reel-heading">{reel.title}</h4>
-                    <p className="media-reel-desc">{reel.description}</p>
+                    <h4
+                      className="media-reel-heading"
+                      title={reel.title}
+                      onClick={() => openVideoModal(reel, false)}
+                    >
+                      {reel.title}
+                    </h4>
                     <div className="media-reel-footer">
                       <button
                         type="button"
                         className="btn-reel-play-action"
                         onClick={() => openVideoModal(reel, false)}
                       >
-                        <IconPlay size={15} />
+                        <IconPlay size={14} />
                         <span>Watch Reel</span>
                       </button>
                       <a
@@ -511,9 +437,9 @@ export const MediaSection = () => {
                         className="btn-reel-external-ig"
                         title="View reel on Instagram"
                       >
-                        <IconInstagram size={14} />
+                        <IconInstagram size={13} />
                         <span>Instagram</span>
-                        <IconExternalLink size={12} />
+                        <IconExternalLink size={11} />
                       </a>
                     </div>
                   </div>
@@ -661,8 +587,8 @@ export const MediaSection = () => {
                       background: activeVideoModal.platform === 'youtube'
                         ? '#cc0000'
                         : activeVideoModal.platform === 'facebook'
-                        ? '#1877f2'
-                        : 'linear-gradient(45deg, #f09433 0%, #dc2743 50%, #bc1888 100%)',
+                          ? '#1877f2'
+                          : 'linear-gradient(45deg, #f09433 0%, #dc2743 50%, #bc1888 100%)',
                       borderColor: 'transparent',
                       display: 'inline-flex',
                       alignItems: 'center',

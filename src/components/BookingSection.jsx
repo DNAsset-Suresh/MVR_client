@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { jsPDF } from 'jspdf';
-import { IconClose, IconCheck, IconSearch, IconAlertCircle, IconDownload } from './Icons';
+import { IconClose, IconCheck, IconAlertCircle, IconDownload } from './Icons';
 
 const OFFICIAL_SERVICES = [
   'Corporate Workshops',
@@ -182,22 +182,29 @@ export const BookingSection = () => {
       if (summary?.calendarColor === 'green') {
         const openCount = summary.availableSlots?.length || 0;
         const labels = (summary.availableSlots || [])
-          .map((s) => s.label || s.slot_time)
+          .map((s) => {
+            const raw = s.label || s.slot_time || '';
+            const clean = raw.replace(/\s*\([^)]*\)/g, '').replace(/\s*[-–—]\s*\d{1,2}:\d{2}.*$/i, '').trim();
+            if (/^\d{1,2}:\d{2}/.test(clean)) {
+              return (clean.includes('05:30') || clean.includes('5:30')) ? 'Second Slot' : 'First Slot';
+            }
+            return clean;
+          })
           .filter(Boolean)
           .join(', ');
         setInlineAvailFeedback({
           type: 'success',
-          message: `✓ Green — Available: ${openCount} open slot${openCount === 1 ? '' : 's'} on ${targetDate}${labels ? ` (${labels})` : ''}.`
+          message: `✓ Available: ${openCount} open slot${openCount === 1 ? '' : 's'} on ${targetDate}${labels ? ` (${labels})` : ''}.`
         });
       } else if (summary?.calendarColor === 'red') {
         setInlineAvailFeedback({
           type: 'error',
-          message: `Red — Booked: All slots on ${targetDate} are already fully booked.`
+          message: `Booked: All slots on ${targetDate} are already fully booked.`
         });
       } else {
         setInlineAvailFeedback({
           type: 'error',
-          message: `Yellow — Unavailable: ${summary?.statusReason || `${targetDate} is not open for booking.`}`
+          message: `Unavailable: ${summary?.statusReason || `${targetDate} is not open for booking.`}`
         });
       }
     } catch {
@@ -515,11 +522,8 @@ export const BookingSection = () => {
     <section id="booking" className="booking-section">
       <div className="container">
         <div className="section-header">
-          <span className="section-tag">Booking Section</span>
+          <span className="section-tag">Booking</span>
           <h2 className="section-title">Book Your Session</h2>
-          <p className="section-subtitle">
-            Provide your event details below to initiate a speaking engagement inquiry. We will review speaker availability and follow up with tailored speaking packages.
-          </p>
         </div>
 
         <div className="booking-card-wrapper">
@@ -565,21 +569,9 @@ export const BookingSection = () => {
                 )}
               </div>
 
-              {/* Target Date with Inline Check Availability Option */}
+              {/* Target Date with Check Availability Action */}
               <div className="form-group form-group-target-date">
-                <div className="date-field-header">
-                  <label htmlFor="eventDate" className="form-label">Target Event Date *</label>
-                  <button
-                    type="button"
-                    className="btn-inline-check-avail"
-                    onClick={handleCheckDateAvailability}
-                    disabled={checkingAvail}
-                    title="Check live availability for this date"
-                  >
-                    <IconSearch size={13} />
-                    <span>{checkingAvail ? 'Checking...' : 'Check Availability'}</span>
-                  </button>
-                </div>
+                <label htmlFor="eventDate" className="form-label">Target Event Date *</label>
                 <div className="date-input-combo-wrapper">
                   <input
                     type="date"
@@ -622,7 +614,7 @@ export const BookingSection = () => {
 
               {/* Preferred Slot */}
               <div className="form-group">
-                <label htmlFor="preferredSlot" className="form-label">Preferred Time Slot *</label>
+                <label htmlFor="preferredSlot" className="form-label">Preferred Slot *</label>
                 <select
                   id="preferredSlot"
                   name="preferredSlot"
@@ -753,7 +745,7 @@ export const BookingSection = () => {
               <textarea
                 id="themeNotes"
                 name="themeNotes"
-                rows="3"
+                rows="2"
                 placeholder="Mention specific organizational challenges, speaking themes, or language preferences (Tamil / English)..."
                 value={formData.themeNotes}
                 onChange={handleChange}
@@ -766,9 +758,6 @@ export const BookingSection = () => {
               <button type="submit" className="btn btn-primary btn-submit-booking">
                 <span>Book Slot &amp; Review Summary &rarr;</span>
               </button>
-              <span className="form-hint-text">
-                Direct Slot Verification &bull; Official MVR Executive Confirmation
-              </span>
             </div>
           </form>
         </div>

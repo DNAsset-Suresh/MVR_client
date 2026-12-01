@@ -124,11 +124,12 @@
    -------------------------------------------------------------------------- */
 .assistant-panel {
   position: fixed;
-  bottom: 96px;
-  right: 28px;
-  width: 420px;
-  max-width: calc(100vw - 36px);
-  height: min(650px, calc(100vh - 120px));
+  bottom: 84px;
+  right: 22px;
+  width: 344px;
+  max-width: calc(100vw - 28px);
+  height: auto;
+  max-height: min(460px, calc(100vh - 104px));
   background: rgba(10, 17, 40, 0.96);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
@@ -155,23 +156,26 @@
 
 /* Panel Header */
 .panel-header {
-  padding: 16px 20px;
+  padding: 9px 12px;
   background: rgba(16, 28, 61, 0.85);
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .panel-header-left {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 9px;
+  min-width: 0;
 }
 
 .assistant-avatar {
-  width: 38px;
-  height: 38px;
+  width: 30px;
+  height: 30px;
   border-radius: var(--radius-sm);
   background: linear-gradient(135deg, var(--gold-accent), #ff9f1c);
   color: #1a1a1a;
@@ -185,13 +189,15 @@
 .assistant-title-group {
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 
 .assistant-name {
-  font-size: 1.05rem;
+  font-size: 0.92rem;
   color: var(--text-white);
   font-weight: 700;
   line-height: 1.2;
+  white-space: nowrap;
 }
 
 .assistant-status-row {
@@ -276,15 +282,16 @@
 .panel-header-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .header-action-btn {
   background: rgba(255, 255, 255, 0.08);
   border: none;
   color: var(--text-white-muted);
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   border-radius: var(--radius-sm);
   display: flex;
   align-items: center;
@@ -589,7 +596,7 @@
   align-items: center;
   justify-content: center;
   gap: 4px;
-  height: 28px;
+  height: 20px;
   padding: 0 10px;
 }
 
@@ -822,7 +829,8 @@
   background: linear-gradient(180deg, rgba(7, 17, 38, 0.98) 0%, rgba(10, 24, 53, 0.98) 100%);
   border: 1px solid rgba(56, 189, 248, 0.35);
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85), 0 0 35px rgba(56, 189, 248, 0.18);
-  height: min(640px, calc(100vh - 110px));
+  height: auto;
+  max-height: min(460px, calc(100vh - 104px));
 }
 
 .s2s-header {
@@ -842,29 +850,31 @@
 .title-row {
   display: flex;
   align-items: center;
-  gap: 7px;
-  flex-wrap: wrap;
+  gap: 5px;
+  flex-wrap: nowrap;
 }
 
 .gemini-tag {
   background: linear-gradient(135deg, #38bdf8 0%, #818cf8 100%);
   color: #020617;
-  font-size: 0.6rem;
+  font-size: 0.58rem;
   font-weight: 800;
-  padding: 1px 7px;
+  padding: 1px 6px;
   border-radius: 9999px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
+  white-space: nowrap;
 }
 
 .tamil-voice-pill {
   background: rgba(16, 185, 129, 0.15);
   color: #34d399;
   border: 1px solid rgba(16, 185, 129, 0.3);
-  font-size: 0.62rem;
+  font-size: 0.6rem;
   font-weight: 700;
-  padding: 1px 7px;
+  padding: 1px 6px;
   border-radius: 9999px;
+  white-space: nowrap;
 }
 
 .s2s-mode-badge {
@@ -879,14 +889,15 @@
 .s2s-lang-toggle-bar {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 18px;
+  gap: 7px;
+  padding: 6px 12px;
   background: rgba(8, 18, 42, 0.85);
   border-bottom: 1px solid rgba(56, 189, 248, 0.15);
+  flex-shrink: 0;
 }
 
 .lang-bar-label {
-  font-size: 0.7rem;
+  font-size: 0.66rem;
   color: #94a3b8;
   font-weight: 700;
   text-transform: uppercase;
@@ -897,9 +908,9 @@
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.15);
   color: #cbd5e1;
-  font-size: 0.74rem;
+  font-size: 0.7rem;
   font-weight: 600;
-  padding: 4px 13px;
+  padding: 2px 10px;
   border-radius: var(--radius-pill);
   cursor: pointer;
   transition: all var(--transition-fast);
@@ -923,10 +934,27 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
+  gap: 6px;
   flex: 1;
-  padding: 14px 18px 10px 18px;
+  min-height: 0;
+  padding: 10px 12px 10px 12px;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(56, 189, 248, 0.25) transparent;
+}
+
+.gemini-live-hub::-webkit-scrollbar,
+.live-speech-display-card::-webkit-scrollbar,
+.tamil-chips-row::-webkit-scrollbar {
+  width: 4px;
+}
+
+.gemini-live-hub::-webkit-scrollbar-thumb,
+.live-speech-display-card::-webkit-scrollbar-thumb,
+.tamil-chips-row::-webkit-scrollbar-thumb {
+  background: rgba(56, 189, 248, 0.28);
+  border-radius: 4px;
 }
 
 /* Central Voice Orb */
@@ -934,13 +962,14 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin: 6px 0 10px 0;
+  margin: 6px 0 0 0;
   position: relative;
+  flex-shrink: 0;
 }
 
 .gemini-voice-orb {
-  width: 136px;
-  height: 136px;
+  width: 78px;
+  height: 78px;
   border-radius: 50%;
   border: none;
   background: transparent;
@@ -960,10 +989,10 @@
 
 .orb-ambient-glow {
   position: absolute;
-  inset: -18px;
+  inset: -10px;
   border-radius: 50%;
   background: radial-gradient(circle, rgba(56, 189, 248, 0.32) 0%, rgba(129, 140, 248, 0.2) 45%, transparent 70%);
-  filter: blur(22px);
+  filter: blur(16px);
   pointer-events: none;
   transition: all 0.4s ease;
 }
@@ -976,23 +1005,23 @@
 }
 
 .orb-pulse-ring.ring-1 {
-  inset: -6px;
+  inset: -3px;
   border: 1.5px solid rgba(56, 189, 248, 0.35);
 }
 
 .orb-pulse-ring.ring-2 {
-  inset: -14px;
+  inset: -7px;
   border: 1px solid rgba(56, 189, 248, 0.22);
 }
 
 .orb-pulse-ring.ring-3 {
-  inset: -22px;
+  inset: -11px;
   border: 1px solid rgba(56, 189, 248, 0.12);
 }
 
 .orb-core {
-  width: 104px;
-  height: 104px;
+  width: 62px;
+  height: 62px;
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -1127,13 +1156,13 @@
 
 /* Orb action caption */
 .orb-action-caption {
-  margin-top: 10px;
-  min-height: 20px;
+  margin-top: 15px;
+  min-height: 16px;
   text-align: center;
 }
 
 .caption-text {
-  font-size: 0.78rem;
+  font-size: 0.72rem;
   font-weight: 500;
   color: #94a3b8;
 }
@@ -1158,21 +1187,25 @@
   width: 100%;
   display: flex;
   justify-content: center;
-  margin: 2px 0 8px 0;
-  min-height: 28px;
+  margin: 0;
+  min-height: 18px;
+  flex-shrink: 0;
 }
 
 /* Live Speech Display Card */
 .live-speech-display-card {
   width: 100%;
-  min-height: 82px;
-  max-height: 110px;
+  flex-shrink: 0;
+  min-height: 0;
+  max-height: 140px;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(56, 189, 248, 0.25) transparent;
   background: rgba(12, 22, 48, 0.85);
   border: 1px solid rgba(56, 189, 248, 0.2);
-  border-radius: 12px;
-  padding: 10px 14px;
-  margin-bottom: 8px;
+  border-radius: 10px;
+  padding: 8px 11px;
+  margin-bottom: 0;
   backdrop-filter: blur(12px);
   box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.4);
 }
@@ -1220,8 +1253,8 @@
 }
 
 .speech-quote {
-  font-size: 0.86rem;
-  line-height: 1.45;
+  font-size: 0.77rem;
+  line-height: 1.38;
   color: #f1f5f9;
   margin: 0;
   font-family: var(--font-body);
@@ -1271,12 +1304,13 @@
 /* Tamil Quick Voice Prompts */
 .tamil-quick-chips-wrapper {
   width: 100%;
-  margin-top: auto;
+  margin-top: 2px;
+  flex-shrink: 0;
 }
 
 .chips-label {
   display: block;
-  font-size: 0.68rem;
+  font-size: 0.66rem;
   color: #94a3b8;
   margin-bottom: 5px;
   font-weight: 500;
@@ -1284,14 +1318,13 @@
 
 .tamil-chips-row {
   display: flex;
-  gap: 6px;
-  overflow-x: auto;
+  flex-wrap: wrap;
+  gap: 5px;
+  max-height: 76px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(56, 189, 248, 0.25) transparent;
   padding-bottom: 2px;
-  scrollbar-width: none;
-}
-
-.tamil-chips-row::-webkit-scrollbar {
-  display: none;
 }
 
 .tamil-prompt-chip {
@@ -1299,8 +1332,8 @@
   background: rgba(56, 189, 248, 0.08);
   border: 1px solid rgba(56, 189, 248, 0.22);
   color: #e2e8f0;
-  font-size: 0.72rem;
-  padding: 5px 11px;
+  font-size: 0.67rem;
+  padding: 3px 9px;
   border-radius: 9999px;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -1329,21 +1362,82 @@
    -------------------------------------------------------------------------- */
 @media (max-width: 768px) {
   .floating-assistant-wrapper {
-    bottom: 20px;
-    right: 20px;
+    bottom: 14px;
+    right: 14px;
   }
 
-  .assistant-panel {
+  .floating-assistant-btn {
+    padding: 8px 14px 8px 10px;
+    gap: 10px;
+  }
+
+  .assistant-panel,
+  .assistant-panel.s2s-gemini-panel {
     right: 0;
     left: 0;
     bottom: 0;
     width: 100%;
     max-width: 100%;
-    height: min(620px, 92vh);
-    border-radius: 20px 20px 0 0;
+    height: auto;
+    max-height: min(460px, 84dvh);
+    border-radius: 18px 18px 0 0;
     border-bottom: none;
     border-left: none;
     border-right: none;
+  }
+
+  .panel-header {
+    padding: 9px 12px;
+  }
+
+  .title-row {
+    flex-wrap: wrap;
+    gap: 4px 6px;
+  }
+
+  .s2s-lang-toggle-bar {
+    padding: 6px 12px;
+  }
+
+  .gemini-live-hub {
+    padding: 10px 12px calc(12px + env(safe-area-inset-bottom, 0px)) 12px;
+    gap: 6px;
+  }
+
+  .orb-wrapper {
+    margin: 4px 0 0 0;
+  }
+
+  .gemini-voice-orb {
+    width: 74px;
+    height: 74px;
+  }
+
+  .orb-core {
+    width: 58px;
+    height: 58px;
+  }
+
+  .orb-action-caption {
+    margin-top: 14px;
+  }
+
+  .live-speech-display-card {
+    min-height: 0;
+    max-height: 120px;
+    padding: 8px 10px;
+  }
+
+  .tamil-chips-row {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 5px;
+    max-height: 72px;
+  }
+
+  .tamil-prompt-chip {
+    font-size: 0.67rem;
+    padding: 3px 8px;
   }
 }
 
@@ -1386,10 +1480,6 @@
 /* --------------------------------------------------------------------------
    8. ENHANCED RESTRAINED GLOWING SOUND-WAVE & PARTICLE-RING ANIMATIONS
    -------------------------------------------------------------------------- */
-.floating-assistant-wrapper {
-  z-index: 2000 !important;
-}
-
 .assistant-panel {
   z-index: 2100 !important;
 }
@@ -1461,7 +1551,7 @@
 /* Particle-Ring with Orbital Nodes inside Gemini Voice Orb */
 .orb-particle-ring {
   position: absolute;
-  inset: -18px;
+  inset: -10px;
   border-radius: 50%;
   border: 1px dashed rgba(0, 240, 255, 0.25);
   pointer-events: none;
@@ -1778,6 +1868,24 @@
 }
 
 @media (max-width: 480px) {
+  .floating-assistant-btn {
+    padding: 7px 12px 7px 9px;
+    gap: 8px;
+  }
+
+  .floating-assistant-btn .assistant-btn-icon {
+    width: 32px;
+    height: 32px;
+  }
+
+  .floating-assistant-btn .jarvis-title {
+    font-size: 0.85rem;
+  }
+
+  .floating-assistant-btn .jarvis-subtitle {
+    font-size: 0.64rem;
+  }
+
   .booking-action-row {
     flex-direction: column;
   }

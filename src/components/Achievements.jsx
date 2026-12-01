@@ -27,13 +27,13 @@ const useCountUp = (end, duration = 1800, start = false) => {
   return count;
 };
 
-const StatCard = ({ icon: Icon, number, suffix, label, sublabel, colorClass, isVisible }) => {
+const StatCard = ({ icon: Icon, number, suffix, label, colorClass, isVisible }) => {
   const animatedNumber = useCountUp(number, 1800, isVisible);
 
   return (
     <div className={`stat-card ${colorClass}`}>
       <div className="stat-icon-bubble">
-        <Icon size={28} />
+        <Icon size={20} />
       </div>
       <div className="stat-body">
         <div className="stat-number">
@@ -41,7 +41,6 @@ const StatCard = ({ icon: Icon, number, suffix, label, sublabel, colorClass, isV
           <span className="stat-suffix">{suffix}</span>
         </div>
         <div className="stat-label">{label}</div>
-        <div className="stat-sublabel">{sublabel}</div>
       </div>
     </div>
   );
@@ -73,8 +72,7 @@ export const Achievements = () => {
       icon: IconMicrophone,
       number: 15,
       suffix: '+',
-      label: 'Speakers',
-      sublabel: 'Events Hosted',
+      label: 'Events Hosted',
       colorClass: 'card-coral'
     },
     {
@@ -82,15 +80,13 @@ export const Achievements = () => {
       number: 10000,
       suffix: '+',
       label: 'Attendees',
-      sublabel: 'Lives Changed',
       colorClass: 'card-blue'
     },
     {
       icon: IconGlobe,
       number: 50,
       suffix: '+',
-      label: 'Global Reach',
-      sublabel: 'Inspiring Speeches',
+      label: 'Speeches',
       colorClass: 'card-teal'
     },
     {
@@ -98,7 +94,6 @@ export const Achievements = () => {
       number: 2500,
       suffix: '+',
       label: 'Testimonials',
-      sublabel: 'Positive Feedback',
       colorClass: 'card-amber'
     }
   ];
@@ -107,11 +102,8 @@ export const Achievements = () => {
     <section id="achievements" className="achievements-section" ref={sectionRef}>
       <div className="container">
         <div className="section-header">
-          <span className="section-tag">Achievements Section</span>
+          <span className="section-tag">Milestones</span>
           <h2 className="section-title">Our Impact &amp; Milestones</h2>
-          <p className="section-subtitle">
-            Delivering high-voltage addresses and leadership breakthroughs across industries, institutions, and international conferences.
-          </p>
         </div>
 
         {/* 4 Responsive Cards Matching Reference Mockup */}
@@ -119,12 +111,6 @@ export const Achievements = () => {
           {stats.map((stat, idx) => (
             <StatCard key={idx} {...stat} isVisible={isVisible} />
           ))}
-        </div>
-
-        {/* Transparent Demo Data Badge (as requested in spec) */}
-        <div className="demo-notice-banner">
-          <span className="demo-badge">Demo Reference Metrics</span>
-          <span className="demo-text">Impact figures reflect initial mockup metrics awaiting official audit verification.</span>
         </div>
       </div>
     </section>

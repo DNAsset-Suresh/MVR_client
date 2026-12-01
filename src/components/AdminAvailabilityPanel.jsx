@@ -19,7 +19,7 @@ function getTodayISTDateString() {
 function buildNavigableMonths(todayIso) {
   const [startYear, startMonth] = todayIso.split('-').map((n) => parseInt(n, 10));
   const list = [];
-  for (let offset = 0; offset <= 12; offset += 1) {
+  for (let offset = 0; offset <= 120; offset += 1) {
     const dt = new Date(Date.UTC(startYear, startMonth - 1 + offset, 1));
     const y = dt.getUTCFullYear();
     const m = dt.getUTCMonth() + 1;
@@ -216,7 +216,7 @@ export const AdminAvailabilityPanel = ({ adminToken, onAuthExpired }) => {
             <span>Authorized Availability Overrides</span>
           </span>
           <p className="admin-avail-subtitle">
-            Click a date or pick a range to mark Available (Green) or Unavailable (Yellow). Fully booked dates remain Red and existing bookings are never cancelled automatically.
+            Click a date or pick a range to mark Available or Unavailable. Fully booked dates and existing bookings are never cancelled automatically.
           </p>
         </div>
         <button
@@ -296,9 +296,9 @@ export const AdminAvailabilityPanel = ({ adminToken, onAuthExpired }) => {
         </div>
 
         <div className="admin-cal-legend">
-          <span><i className="legend-dot dot-green" /> Green = Available</span>
-          <span><i className="legend-dot dot-yellow" /> Yellow = Unavailable</span>
-          <span><i className="legend-dot dot-red" /> Red = Fully Booked</span>
+          <span><i className="legend-dot dot-green" /> Available</span>
+          <span><i className="legend-dot dot-yellow" /> Unavailable</span>
+          <span><i className="legend-dot dot-red" /> Fully Booked</span>
         </div>
       </div>
 
@@ -384,7 +384,7 @@ export const AdminAvailabilityPanel = ({ adminToken, onAuthExpired }) => {
               <strong>
                 Updated {actionResult.startDate}
                 {actionResult.endDate !== actionResult.startDate ? ` to ${actionResult.endDate}` : ''} &rarr;{' '}
-                {actionResult.status === 'available' ? 'Available (Green)' : 'Unavailable (Yellow)'}
+                {actionResult.status === 'available' ? 'Available' : 'Unavailable'}
               </strong>
               <div className="admin-audit-meta">
                 By {actionResult.changedBy} at {new Date(actionResult.changedAt).toLocaleString()}
@@ -404,7 +404,7 @@ export const AdminAvailabilityPanel = ({ adminToken, onAuthExpired }) => {
             onClick={() => handleUpdateAvailability('available')}
           >
             <IconCheck size={15} />
-            <span>{submitting ? 'Saving...' : 'Mark Available (Green)'}</span>
+            <span>{submitting ? 'Saving...' : 'Mark Available'}</span>
           </button>
           <button
             type="button"
@@ -413,7 +413,7 @@ export const AdminAvailabilityPanel = ({ adminToken, onAuthExpired }) => {
             onClick={() => handleUpdateAvailability('unavailable')}
           >
             <IconAlertCircle size={15} />
-            <span>{submitting ? 'Saving...' : 'Mark Unavailable (Yellow)'}</span>
+            <span>{submitting ? 'Saving...' : 'Mark Unavailable'}</span>
           </button>
         </div>
       </div>

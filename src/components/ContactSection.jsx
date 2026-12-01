@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { IconMail, IconPhone, IconMapPin, IconClock, IconCheck } from './Icons';
+import { IconMail, IconPhone, IconMapPin, IconCheck } from './Icons';
 
 export const ContactSection = () => {
   const [contactForm, setContactForm] = useState({
@@ -35,21 +35,18 @@ export const ContactSection = () => {
       icon: IconMail,
       title: 'Email Desk',
       value: 'eethalentertainers@gmail.com',
-      note: 'Monitored daily for speaking proposals',
       link: 'mailto:eethalentertainers@gmail.com'
     },
     {
       icon: IconPhone,
       title: 'Booking Line',
       value: '+91 9751815145',
-      note: '',
       link: 'tel:+919751815145'
     },
     {
       icon: IconMapPin,
       title: 'Location',
       value: 'Chennai & Madurai',
-      note: '',
       link: '#contact'
     }
   ];
@@ -58,21 +55,13 @@ export const ContactSection = () => {
     <section id="contact" className="contact-section" draggable="false" onDragStart={(e) => e.preventDefault()}>
       <div className="container">
         <div className="section-header">
-          <span className="section-tag">Contact Section</span>
+          <span className="section-tag">Contact</span>
           <h2 className="section-title">Get In Touch</h2>
-          <p className="section-subtitle">
-            Have a conference theme in mind or need tailored speaking advisory? Reach out to our team directly.
-          </p>
         </div>
 
         <div className="contact-grid">
           {/* Left Column: Contact Cards */}
           <div className="contact-info-col">
-            <h3 className="contact-info-heading">Direct Inquiry Channels</h3>
-            <p className="contact-info-subtext">
-              Reach our event coordination team for speaking availability, custom speech themes, and technical rider specifications.
-            </p>
-
             <div className="contact-cards-stack">
               {contactCards.map((c, idx) => {
                 const Icon = c.icon;
@@ -84,7 +73,7 @@ export const ContactSection = () => {
                     onDragStart={(e) => e.preventDefault()}
                   >
                     <div className="contact-card-icon" draggable="false">
-                      <Icon size={22} />
+                      <Icon size={20} />
                     </div>
                     <div className="contact-card-details">
                       <div className="contact-card-title">{c.title}</div>
@@ -100,18 +89,10 @@ export const ContactSection = () => {
                       ) : (
                         <span className="contact-card-value" style={{ cursor: 'default' }}>{c.value}</span>
                       )}
-                      {c.note ? <div className="contact-card-note">{c.note}</div> : null}
                     </div>
                   </div>
                 );
               })}
-            </div>
-
-            <div className="contact-disclaimer-card" draggable="false" onDragStart={(e) => e.preventDefault()}>
-              <IconClock size={18} />
-              <div>
-                <strong>Response Guarantee:</strong> Inquiries are reviewed by the event management desk within 24 business hours.
-              </div>
             </div>
           </div>
 
@@ -146,7 +127,7 @@ export const ContactSection = () => {
                   )}
 
                   <div className="form-group">
-                    <label htmlFor="fullName" className="form-label">Full Name *</label>
+                    <label htmlFor="fullName" className="form-label">Full Name</label>
                     <input
                       type="text"
                       id="fullName"
@@ -160,7 +141,7 @@ export const ContactSection = () => {
                   </div>
 
                   <div className="form-group">
-                    <label htmlFor="contactEmail" className="form-label">Email Address *</label>
+                    <label htmlFor="contactEmail" className="form-label">Email Address</label>
                     <input
                       type="email"
                       id="contactEmail"
@@ -187,7 +168,7 @@ export const ContactSection = () => {
                   </div>
 
                   <div className="form-group">
-                    <label htmlFor="message" className="form-label">Message Details *</label>
+                    <label htmlFor="message" className="form-label">Message Details</label>
                     <textarea
                       id="message"
                       name="message"
